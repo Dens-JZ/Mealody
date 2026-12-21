@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食序 Mealody · 原型 v1（今日三餐 / 食谱库 / 菜谱详情）</title>
+<style>
+  :root{
+    --paper:#F7F2E9;
+    --card:#FFFDF8;
+    --ink:#2E2A24;
+    --muted:#8A8178;
+    --line:#E7DFD2;
+    --accent:#C25A3A;
+    --accent-soft:#F5E3DB;
+    --green:#6E7F5E;
+    --shadow:0 2px 10px rgba(46,42,36,.06), 0 12px 32px rgba(46,42,36,.05);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #FFF9F0 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, #EFE7DA 0%, transparent 55%),
+      #EFE9DE;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    padding:32px 24px;gap:40px;
+  }
+
+  /* ---------- 左侧页面导航 ---------- */
+  .rail{width:180px;flex:none;align-self:flex-start;padding-top:26px}
+  .brand{font-size:13px;letter-spacing:.24em;color:var(--muted);margin-bottom:4px}
+  .brand b{display:block;font-size:19px;letter-spacing:.02em;color:var(--ink);margin-top:6px}
+  .rail nav{margin-top:26px;display:flex;flex-direction:column;gap:6px}
+  .rail nav button{
+    all:unset;cursor:pointer;font-size:13.5px;color:var(--muted);
+    padding:9px 12px;border-radius:10px;display:flex;gap:9px;align-items:center;
+    transition:.18s;
+  }
+  .rail nav button:hover{background:rgba(255,253,248,.7);color:var(--ink)}
+  .rail nav button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
+  .rail nav i{font-style:normal;font-size:11px;color:#B8AE9E}
+  .tip{margin-top:28px;font-size:11.5px;line-height:1.7;color:#A79D8D}
+
+  /* ---------- 手机 ---------- */
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    background:var(--paper);border-radius:44px;
+    box-shadow:0 0 0 10px #1E1B18, 0 0 0 11px #3A352F, 0 40px 80px -20px rgba(30,27,24,.5);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--ink);
+    position:relative;z-index:5;
+  }
+  .statusbar .dots{display:flex;gap:5px;align-items:center}
+  .statusbar .dots span{width:4px;height:4px;border-radius:50%;background:var(--ink);opacity:.55}
+  .notch{
+    position:absolute;top:9px;left:50%;transform:translateX(-50%);
+    width:112px;height:26px;background:#12100E;border-radius:14px;z-index:6;
+  }
+
+  .viewport{position:relative;flex:1;overflow:hidden}
+
+  .screen{
+    position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+    padding:0 20px 108px;
+    opacity:0;pointer-events:none;transform:translateX(14px);
+    transition:opacity .26s ease, transform .26s ease;
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+  .screen.active{opacity:1;pointer-events:auto;transform:none}
+
+  /* ---------- 首页 ---------- */
+  .hero{padding:6px 0 20px}
+  .hero-top{display:flex;align-items:flex-start;justify-content:space-between}
+  .date{font-size:12.5px;color:var(--muted);letter-spacing:.06em}
+  .greet{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-top:7px;line-height:1.3}
+  .greet em{font-style:normal;color:var(--accent)}
+  .icon-btn{
+    all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;
+    background:var(--card);box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted);
+    transition:.2s;
+  }
+  .icon-btn:hover{color:var(--accent);transform:rotate(90deg)}
+
+  .cards{display:flex;flex-direction:column;gap:14px}
+
+  .meal{
+    position:relative;background:var(--card);border-radius:20px;padding:16px 16px 14px;
+    box-shadow:var(--shadow);border:1.5px solid transparent;
+    transition:transform .22s cubic-bezier(.2,.8,.3,1), box-shadow .22s, border-color .22s;
+  }
+  .meal.is-now{
+    border-color:var(--accent);
+    box-shadow:0 6px 18px rgba(194,90,58,.16), 0 18px 40px rgba(194,90,58,.10);
+    transform:translateY(-1px);
+  }
+  .meal.is-done{opacity:.62}
+  .meal.is-done .dish-name{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:#C4BAA9}
+
+  .meal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+  .meal-time{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+  .meal.is-now .meal-time{color:var(--accent)}
+  .meal-state{font-size:11px;padding:3px 9px;border-radius:999px;background:#F1EBDF;color:#9A9080}
+  .meal.is-now .meal-state{background:var(--accent-soft);color:var(--accent)}
+  .meal.is-done .meal-state{background:#EAF0E6;color:var(--green)}
+
+  .meal-body{display:flex;gap:13px;align-items:flex-start}
+  .dish-emoji{
+    width:56px;height:56px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    font-size:27px;background:#F3EDE1;
+  }
+  .dish-emoji.tone-wheat{background:#F5EDDD}
+  .dish-emoji.tone-green{background:#EAF0E5}
+  .dish-emoji.tone-red{background:#F7E5DE}
+  .dish-emoji.tone-blue{background:#E7EEF1}
+  .dish-emoji.tone-yellow{background:#F8F0D9}
+  .dish-emoji.tone-brown{background:#F0E7DC}
+
+  .dish-info{flex:1;min-width:0}
+  .dish-name{font-size:17px;font-weight:650;margin:0 0 5px;letter-spacing:-.01em}
+  .dish-desc{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0 0 9px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tags span{font-size:11px;padding:3px 8px;border-radius:7px;background:#F3EDE1;color:#8E8373;white-space:nowrap}
+
+  .meal-actions{display:flex;gap:9px;margin-top:14px}
+  .btn-ghost,.btn-primary{
+    all:unset;cursor:pointer;text-align:center;font-size:13.5px;font-weight:600;
+    padding:10px 0;border-radius:12px;flex:1;transition:.18s;
+  }
+  .btn-ghost{background:#F3EDE1;color:#7C7264}
+  .btn-ghost:hover{background:#EBE3D4;color:var(--ink)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(194,90,58,.25)}
+  .btn-primary:hover{background:#B04E30}
+  .meal.is-done .btn-primary{background:#EAF0E6;color:var(--green);box-shadow:none;width:100%}
+
+  .footnote{text-align:center;font-size:11.5px;color:#B3A897;padding:26px 0 8px;letter-spacing:.03em}
+
+  /* ---------- 食谱库 ---------- */
+  .page-head{padding:4px 0 14px;position:sticky;top:0;background:linear-gradient(var(--paper) 84%,rgba(247,242,233,0));z-index:3}
+  .page-head h2{font-size:23px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+  .search{
+    display:flex;align-items:center;gap:9px;background:var(--card);border-radius:13px;
+    padding:11px 14px;font-size:13px;color:#B3A897;box-shadow:var(--shadow);margin-bottom:13px;
+  }
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{
+    all:unset;cursor:pointer;flex:none;font-size:12.5px;padding:7px 14px;border-radius:999px;
+    background:var(--card);color:#8A8178;box-shadow:var(--shadow);transition:.18s;
+  }
+  .chips button:hover{color:var(--ink)}
+  .chips button.on{background:var(--ink);color:#FFF9F0}
+
+  .list{display:flex;flex-direction:column;gap:11px;padding-top:4px}
+  .row{
+    display:flex;gap:13px;align-items:center;background:var(--card);border-radius:16px;
+    padding:12px;box-shadow:var(--shadow);cursor:pointer;
+    transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s;
+  }
+  .row:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,42,36,.10)}
+  .row .dish-emoji{width:48px;height:48px;font-size:23px;border-radius:13px}
+  .row-main{flex:1;min-width:0}
+  .row-main h3{font-size:14.5px;font-weight:640;margin:0 0 3px}
+  .row-main p{font-size:11.5px;color:var(--muted);margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .arrow{color:#CFC5B4;font-size:15px;flex:none}
+
+  /* ---------- 菜谱详情 ---------- */
+  .detail-cover{
+    margin:0 -20px 0;height:230px;display:flex;align-items:center;justify-content:center;
+    font-size:76px;position:relative;
+  }
+  .detail-cover.tone-red{background:linear-gradient(160deg,#F8E4DC,#F1D3C6)}
+  .detail-cover.tone-green{background:linear-gradient(160deg,#EBF1E6,#DDE7D6)}
+  .detail-cover.tone-yellow{background:linear-gradient(160deg,#F9F1DC,#F1E5C6)}
+  .detail-cover.tone-brown{background:linear-gradient(160deg,#F2E9DE,#E8DACB)}
+  .back{
+    all:unset;cursor:pointer;position:absolute;top:14px;left:20px;width:36px;height:36px;
+    border-radius:50%;background:rgba(255,253,248,.86);backdrop-filter:blur(8px);
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink);
+    box-shadow:0 2px 8px rgba(46,42,36,.10);
+  }
+  .detail-body{background:var(--paper);border-radius:26px 26px 0 0;margin:-26px -20px 0;padding:24px 20px 110px;position:relative}
+  .detail-body h2{font-size:25px;font-weight:700;margin:0 0 8px;letter-spacing:-.02em}
+  .detail-desc{font-size:13.5px;line-height:1.65;color:#6F6659;margin:0 0 14px}
+  .meta-row{display:flex;gap:16px;font-size:12.5px;color:var(--muted);padding:13px 0;margin:14px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .meta-row b{color:var(--ink);font-weight:640}
+  .sec-h{font-size:13px;font-weight:700;letter-spacing:.08em;color:#9A9080;margin:22px 0 11px}
+  .ing{display:flex;flex-direction:column;gap:1px;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .ing div{display:flex;justify-content:space-between;padding:11px 14px;font-size:13px;border-bottom:1px solid #F5EFE4}
+  .ing div:last-child{border-bottom:0}
+  .ing i{font-style:normal;color:var(--muted)}
+  .steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding:0 0 16px 34px;font-size:13.5px;line-height:1.65;color:#4A443B}
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .steps li:not(:last-child)::after{
+    content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--line);
+  }
+  .tip-box{background:#F3EDE1;border-radius:13px;padding:13px 15px;font-size:12.5px;line-height:1.7;color:#7A7062}
+  .detail-cta{
+    position:absolute;left:0;right:0;bottom:0;z-index:7;display:none;
+    padding:16px 20px 34px;background:linear-gradient(rgba(247,242,233,0),var(--paper) 42%);
+  }
+  .detail-cta.on{display:block}
+
+  /* ---------- tabbar ---------- */
+  .tabbar{
+    position:absolute;left:0;right:0;bottom:0;height:76px;flex:none;z-index:8;
+    background:rgba(255,253,248,.9);backdrop-filter:blur(14px) saturate(1.2);
+    border-top:1px solid rgba(231,223,210,.9);
+    display:flex;align-items:flex-start;padding-top:9px;
+    transition:transform .26s ease, opacity .26s ease;
+  }
+  .tabbar.hide{transform:translateY(100%);opacity:0}
+  .tab{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:#B3A897;transition:.18s}
+  .tab.on{color:var(--accent);font-weight:600}
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .home-ind{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:4.5px;border-radius:99px;background:#241F1A;opacity:.75}
+
+  /* ---------- 说明面板 ---------- */
+  .notes{
+    width:330px;flex:none;align-self:stretch;max-height:812px;
+    background:rgba(255,253,248,.82);backdrop-filter:blur(16px);
+    border-radius:20px;border:1px solid rgba(231,223,210,.9);
+    box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+    transition:opacity .25s, transform .25s;
+  }
+  .notes.hide{opacity:0;transform:translateX(18px);pointer-events:none;width:0;margin:0;border:0}
+  .notes-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:15px 18px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#9A9080;flex:none;
+  }
+  .notes-head button{all:unset;cursor:pointer;font-size:11px;color:#B3A897;padding:4px 8px;border-radius:7px}
+  .notes-head button:hover{background:#F3EDE1;color:var(--ink)}
+  .notes-body{padding:16px 18px 26px;overflow-y:auto;font-size:12.5px;line-height:1.72;color:#5C5449}
+  .notes-body h4{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 8px;letter-spacing:.01em}
+  .notes-body p{margin:0 0 11px}
+  .notes-body ul{margin:0 0 14px;padding-left:0;list-style:none}
+  .notes-body li{position:relative;padding-left:22px;margin-bottom:9px}
+  .notes-body li > b:first-child{
+    position:absolute;left:0;top:2px;width:15px;height:15px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;line-height:1;
+  }
+  .notes-body .k{color:var(--accent);font-weight:600}
+  .notes-body .sub{color:#9A9080;font-size:11.5px}
+
+  .show-notes{
+    all:unset;cursor:pointer;position:fixed;right:26px;bottom:26px;z-index:20;
+    background:var(--ink);color:#FFF9F0;font-size:12.5px;padding:11px 17px;border-radius:999px;
+    box-shadow:0 10px 28px rgba(46,42,36,.28);display:none;
+  }
+  .show-notes.on{display:block}
+
+  /* 标记点 */
+  .mk{
+    position:absolute;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(194,90,58,.4);z-index:9;
+  }
+  body.plain .mk{display:none}
+
+  @media (max-width:1100px){
+    body{flex-direction:column;gap:24px;align-items:center}
+    .rail{width:375px;align-self:auto;padding-top:0;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+    .rail nav{flex-direction:row;margin-top:0;flex-wrap:wrap}
+    .tip{display:none}
+    .notes{width:375px;max-height:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- 左侧导航 -->
+<div class="rail">
+  <div class="brand">MEALODY<b>食序</b></div>
+  <nav>
+    <button class="on" data-go="today"><i>01</i> 今日三餐</button>
+    <button data-go="recipes"><i>02</i> 食谱库</button>
+    <button data-go="detail"><i>03</i> 菜谱详情</button>
+  </nav>
+  <p class="tip">点击"换一道"可以看到推荐替换的动效。<br>说明面板跟着页面切换。</p>
+</div>
+
+<!-- 手机 -->
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="dots"><span></span><span></span><span></span><span></span></span>
+  </div>
+
+  <div class="viewport">
+
+    <!-- ================= 01 今日三餐 ================= -->
+    <section class="screen active" data-screen="today">
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="date">12 月 18 日 · 周五</div>
+            <div class="greet">今天想吃<em>点什么</em>？</div>
+          </div>
+          <button class="icon-btn" title="整日重新安排">↻</button>
+        </div>
+      </div>
+
+      <div class="cards">
+
+        <article class="meal" data-meal="breakfast">
+          <div class="meal-head">
+            <span class="meal-time">早餐 · 07:30</span>
+            <span class="meal-state">待决定</span>
+          </div>
+          <div class="meal-body">
+            <div class="dish-emoji tone-wheat" data-emoji>🥣</div>
+            <div class="dish-info">
+              <h3 class="dish-name" data-name>山药小米粥</h3>
+              <p class="dish-desc" data-desc>温软好消化，暖胃第一口，配一碟小菜刚刚好。</p>
+              <div class="tags" data-tags><span>清淡</span><span>养胃</span><span>25 分钟</span></div>
+            </div>
+          </div>
+          <div class="meal-actions">
+            <button class="btn-ghost js-swap">换一道</button>
+            <button class="btn-primary js-eat">吃这个</button>
+          </div>
+        </article>
+
+        <article class="meal is-now" data-meal="lunch">
+          <div class="meal-head">
+            <span class="meal-time">午餐 · 12:00</span>
+            <span class="meal-state">就是现在</span>
+          </div>
+          <div class="meal-body">
+            <div class="dish-emoji tone-green" data-emoji>🍚</div>
+            <div class="dish-info">
+              <h3 class="dish-name" data-name>青椒肉丝盖饭</h3>
+              <p class="dish-desc" data-desc>下饭第一名，二十分钟出锅，中午不想将就也不折腾。</p>
+              <div class="tags" data-tags><span>家常</span><span>下饭</span><span>25 分钟</span></div>
+            </div>
+          </div>
+          <div class="meal-actions">
+            <button class="btn-ghost js-swap">换一道</button>
+            <button class="btn-primary js-eat">吃这个</button>
+          </div>
+        </article>
+
+        <article class="meal" data-meal="dinner">
+          <div class="meal-head">
+            <span class="meal-time">晚餐 · 18:30</span>
+            <span class="meal-state">待决定</span>
+          </div>
+          <div class="meal-body">
+            <div class="dish-emoji tone-red" data-emoji>🍲</div>
+            <div class="dish-info">
+              <h3 class="dish-name" data-name>番茄牛腩</h3>
+              <p class="dish-desc" data-desc>炖到软烂的牛腩吸饱番茄的酸甜，一锅端上桌。</p>
+              <div class="tags" data-tags><span>炖菜</span><span>高蛋白</span><span>90 分钟</span></div>
+            </div>
+          </div>
+          <div class="meal-actions">
+            <button class="btn-ghost js-swap">换一道</button>
+            <button class="btn-primary js-eat">吃这个</button>
+          </div>
+        </article>
+
+      </div>
+
+      <p class="footnote">明天 07:00 会为你准备新的一份</p>
+    </section>
+
+    <!-- ================= 02 食谱库 ================= -->
+    <section class="screen" data-screen="recipes">
+      <div class="page-head">
+        <h2>食谱库</h2>
+        <div class="search">搜菜名、食材，比如「番茄」</div>
+        <div class="chips">
+          <button class="on">全部</button>
+          <button>清淡</button>
+          <button>快手</button>
+          <button>下饭</button>
+          <button>汤羹</button>
+          <button>高蛋白</button>
+        </div>
+      </div>
+
+      <div class="list" id="recipeList"></div>
+      <p class="footnote">共 30 道 · 会一直在长</p>
+    </section>
+
+    <!-- ================= 03 菜谱详情 ================= -->
+    <section class="screen" data-screen="detail">
+      <div class="detail-cover tone-red" id="dCover">🍲
+        <button class="back" data-go="recipes">‹</button>
+      </div>
+      <div class="detail-body">
+        <h2 id="dName">番茄牛腩</h2>
+        <p class="detail-desc" id="dDesc">炖到软烂的牛腩吸饱番茄的酸甜，一锅端上桌，连汤都能拌饭。</p>
+        <div class="tags" id="dTags"><span>炖菜</span><span>高蛋白</span><span>下饭</span></div>
+        <div class="meta-row">
+          <span>⏱ <b id="dTime">90</b> 分钟</span>
+          <span>难度 <b id="dLevel">中</b></span>
+          <span>约 <b>2</b> 人份</span>
+        </div>
+
+        <div class="sec-h">食材</div>
+        <div class="ing" id="dIng"></div>
+
+        <div class="sec-h">步骤</div>
+        <ol class="steps" id="dSteps"></ol>
+
+        <div class="sec-h">小贴士</div>
+        <div class="tip-box" id="dTip">牛腩先冷水下锅焯一遍，汤才会清亮。</div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <div class="detail-cta" id="detailCta">
+    <button class="btn-primary" style="width:100%;padding:14px 0;font-size:14.5px" id="dCta">安排进今天</button>
+  </div>
+
+  <!-- tabbar -->
+  <div class="tabbar" id="tabbar">
+    <button class="tab on" data-go="today">
+      <svg viewBox="0 0 24 24"><path d="M4 11h16M6 11a6 6 0 0 0 12 0"/><path d="M9 7c0-1.2 1-1.6 1-2.5S9 3 9 3M12.5 7c0-1.2 1-1.6 1-2.5S12.5 3 12.5 3"/></svg>
+      今日
+    </button>
+    <button class="tab" data-go="recipes">
+      <svg viewBox="0 0 24 24"><path d="M12 6.5C10.6 5 8.4 4.4 5.5 4.4v13.2c2.9 0 5.1.6 6.5 2.1M12 6.5c1.4-1.5 3.6-2.1 6.5-2.1v13.2c-2.9 0-5.1.6-6.5 2.1M12 6.5v13.2"/></svg>
+      食谱
+    </button>
+    <button class="tab" data-go="today">
+      <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="11" cy="17" r="1.7" fill="currentColor" stroke="none"/></svg>
+      口味
+    </button>
+    <div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- 说明面板 -->
+<aside class="notes" id="notes">
+  <div class="notes-head">
+    <span>页面说明</span>
+    <button id="hideNotes">收起 ›</button>
+  </div>
+
+  <div class="notes-body" data-notes="today">
+    <h4>01 · 今日三餐</h4>
+    <p>核心页。目标是<span class="k">打开就知道今天吃什么</span>，不需要任何决策成本。</p>
+    <ul>
+      <li><b>1</b><span class="k">当前餐次高亮</span>：按时间自动判断"离现在最近、且还没打卡"的那一餐，加描边 + 微放大。其余两餐保持安静。</li>
+      <li><b>2</b>卡片信息顺序固定为<b>菜名 → 一句简介 → 标签/耗时</b>。简介只写"这菜是什么感觉"，不写做法。</li>
+      <li><b>3</b><span class="k">卡片上直接换菜</span>，不强迫进详情页。换菜只换这一餐，并排除当日另外两餐。</li>
+      <li><b>4</b>打卡后卡片降透明度、菜名划线、按钮变成"已吃 ✓"。<b>不做弹窗</b>，避免打断。</li>
+    </ul>
+    <p class="sub">右上角 ↻ = 整日重新安排；忌口无法满足时，会在卡片上出现一行提示而不是静默替换。</p>
+  </div>
+
+  <div class="notes-body" data-notes="recipes" hidden>
+    <h4>02 · 食谱库</h4>
+    <ul>
+      <li><b>1</b>搜索 + 口味标签筛选。<b>标签即筛选</b>，不做复杂的多条件组合，避免"筛选器比菜还难选"。</li>
+      <li><b>2</b>列表只给最少的识别信息：图/色块、菜名、一句简介、耗时。点整行进详情。</li>
+      <li><b>3</b>食谱库是<b>浏览入口</b>，不是主路径。用户的默认动作应该是"接受推荐"，而不是"翻库挑菜"。</li>
+    </ul>
+    <p class="sub">起步 30 道（早 6 / 午 12 / 晚 12），库会随后台持续扩充。</p>
+  </div>
+
+  <div class="notes-body" data-notes="detail" hidden>
+    <h4>03 · 菜谱详情</h4>
+    <ul>
+      <li><b>1</b>顶部大色块 + 菜名，第一眼是"食欲"，不是信息密度。</li>
+      <li><b>2</b>关键参数一行三个：<span class="k">耗时 / 难度 / 分量</span>。超过三个用户就不看了。</li>
+      <li><b>3</b>食材做成"名称 —— 用量"两列对齐，方便照着买、照着配。</li>
+      <li><b>4</b>步骤编号 + 左侧引导线，一屏能读三步，不打断心流。</li>
+      <li><b>5</b>主按钮固定底部：<span class="k">安排进今天</span>。从详情页也能直接落到行动，不用退回首页。</li>
+    </ul>
+    <p class="sub">详情页隐藏底部 tab，用左上返回；避免用户在两套导航间迷失。</p>
+  </div>
+</aside>
+
+<button class="show-notes" id="showNotes">页面说明</button>
+
+<script>
+/* ---------------- 数据 ---------------- */
+const TONE = {red:'tone-red',green:'tone-green',yellow:'tone-yellow',brown:'tone-brown',wheat:'tone-wheat',blue:'tone-blue'};
+
+const RECIPES = [
+  {id:'r1',name:'山药小米粥',emoji:'🥣',tone:'wheat',desc:'温软好消化，暖胃第一口。',tags:['清淡','养胃','25 分钟'],time:25,level:'简单',cat:['清淡'],
+   ing:[['小米','60g'],['铁棍山药','150g'],['清水','800ml'],['枸杞','8 粒']],steps:['小米淘洗后浸泡 15 分钟，山药去皮切滚刀块。','水烧开下小米，转小火煮 12 分钟，中途搅两次防粘底。','放山药继续煮 8 分钟至软糯，关火撒枸杞，焖 2 分钟。'],tip:'山药削皮时戴一次性手套，不然手会痒。'},
+  {id:'r2',name:'番茄鸡蛋面',emoji:'🍜',tone:'red',desc:'十五分钟的一碗热汤，酸甜最下口。',tags:['家常','快手','15 分钟'],time:15,level:'简单',cat:['快手'],
+   ing:[['挂面','100g'],['番茄','2 个'],['鸡蛋','2 个'],['葱花','少许']],steps:['番茄划十字烫一下去皮，切小块。','热油炒蛋盛出，余油下番茄炒出汁，加水煮开。','下面条煮熟，回锅鸡蛋，撒葱花。'],tip:'番茄一定要炒到出沙，汤才浓。'},
+  {id:'r3',name:'青椒肉丝盖饭',emoji:'🍚',tone:'green',desc:'下饭第一名，二十分钟出锅。',tags:['家常','下饭','25 分钟'],time:25,level:'简单',cat:['下饭'],
+   ing:[['猪里脊','150g'],['青椒','2 个'],['米饭','1 碗'],['生抽','1 勺']],steps:['肉丝用生抽、淀粉抓匀腌 10 分钟。','热锅滑散肉丝至变色盛出。','下青椒丝爆炒 1 分钟，倒回肉丝，调味翻匀即可浇饭。'],tip:'肉丝下锅前加一小勺油，不粘不散。'},
+  {id:'r4',name:'番茄牛腩',emoji:'🍲',tone:'red',desc:'炖到软烂的牛腩吸饱番茄的酸甜，一锅端上桌。',tags:['炖菜','高蛋白','下饭'],time:90,level:'中',cat:['下饭'],
+   ing:[['牛腩','500g'],['番茄','3 个'],['洋葱','半个'],['姜','3 片'],['番茄膏','1 勺']],steps:['牛腩冷水下锅焯水，撇净浮沫后捞出冲净。','热油炒香洋葱和姜片，下番茄炒到软烂出汁，加番茄膏。','倒牛腩，加热水没过，小火炖 70 分钟。','大火收一下汁，调盐，撒葱花。'],tip:'牛腩先冷水下锅焯一遍，汤才会清亮。'},
+  {id:'r5',name:'蒜蓉西兰花',emoji:'🥦',tone:'green',desc:'十分钟的清爽，解腻担当。',tags:['清淡','快手','10 分钟'],time:10,level:'简单',cat:['清淡','快手'],
+   ing:[['西兰花','1 颗'],['蒜','4 瓣'],['盐','适量']],steps:['西兰花切小朵，淡盐水泡 5 分钟后冲净。','沸水加油盐焯 40 秒，捞出过凉。','热油爆香蒜末，下西兰花快炒，调盐出锅。'],tip:'焯水时加几滴油，颜色更绿。'},
+  {id:'r6',name:'清蒸鲈鱼',emoji:'🐟',tone:'blue',desc:'鲜到不用调料，二十分钟上桌。',tags:['清淡','高蛋白','20 分钟'],time:20,level:'简单',cat:['清淡','高蛋白'],
+   ing:[['鲈鱼','1 条'],['姜','5 片'],['蒸鱼豉油','2 勺'],['小葱','2 根']],steps:['鱼身两侧划刀，塞姜片，水开后上锅蒸 8 分钟。','倒掉蒸出的水，铺葱丝。','淋热油激香，沿边倒蒸鱼豉油。'],tip:'蒸的时间按鱼大小调整，一斤左右 8 分钟最嫩。'},
+  {id:'r7',name:'香菇滑鸡',emoji:'🍗',tone:'brown',desc:'鸡肉嫩得能在嘴里化开。',tags:['家常','高蛋白','35 分钟'],time:35,level:'中',cat:['高蛋白'],
+   ing:[['鸡腿肉','400g'],['干香菇','6 朵'],['蚝油','1 勺'],['淀粉','1 勺']],steps:['鸡腿肉切块，用蚝油、淀粉、油抓匀腌 20 分钟。','香菇泡发切片铺底，鸡肉铺上。','上锅大火蒸 15 分钟，撒葱花。'],tip:'腌鸡时加一勺油锁住水分，蒸出来更滑。'},
+  {id:'r8',name:'麻婆豆腐',emoji:'🌶',tone:'red',desc:'麻辣鲜香，一碗饭根本不够。',tags:['下饭','川味','20 分钟'],time:20,level:'简单',cat:['下饭'],
+   ing:[['嫩豆腐','400g'],['肉末','80g'],['豆瓣酱','1 勺'],['花椒粉','少许']],steps:['豆腐切块，盐水浸泡 5 分钟去豆腥。','炒肉末至酥香，下豆瓣酱炒出红油。','加水下豆腐轻推，勾芡两次，出锅撒花椒粉。'],tip:'勾芡分两次，汤汁才挂得住豆腐。'},
+  {id:'r9',name:'冬瓜排骨汤',emoji:'🍲',tone:'green',desc:'清甜不油腻，喝完胃里很舒服。',tags:['清淡','汤羹','60 分钟'],time:60,level:'简单',cat:['清淡','汤羹'],
+   ing:[['排骨','400g'],['冬瓜','400g'],['姜','3 片'],['枸杞','10 粒']],steps:['排骨焯水后冲净，与姜片一起加足量水。','小火炖 40 分钟，下冬瓜块再炖 15 分钟。','调盐，撒枸杞，关火。'],tip:'冬瓜皮别削太干净，皮能增香。'},
+  {id:'r10',name:'咖喱鸡肉饭',emoji:'🍛',tone:'yellow',desc:'一锅炖完，土豆比鸡还好吃。',tags:['家常','下饭','40 分钟'],time:40,level:'简单',cat:['下饭'],
+   ing:[['鸡腿肉','300g'],['土豆','2 个'],['胡萝卜','1 根'],['咖喱块','2 块']],steps:['鸡肉煎至微黄，下土豆胡萝卜块翻炒。','加水没过，煮 15 分钟至软。','关火放咖喱块化开，小火煮 5 分钟至浓稠。'],tip:'咖喱块一定要关火后再放，不然容易糊底。'},
+  {id:'r11',name:'鸡蛋羹',emoji:'🥚',tone:'yellow',desc:'嫩得像布丁，配饭配粥都行。',tags:['清淡','快手','12 分钟'],time:12,level:'简单',cat:['清淡','快手'],
+   ing:[['鸡蛋','2 个'],['温水','150ml'],['生抽','几滴'],['香油','几滴']],steps:['鸡蛋打散，加温水搅匀，过筛去泡。','盖保鲜膜扎孔，中火蒸 10 分钟。','淋生抽香油，撒葱花。'],tip:'水温 40 度左右，蛋液和水 1:1.5 最嫩。'},
+  {id:'r12',name:'手撕包菜',emoji:'🥬',tone:'green',desc:'锅气十足，八分钟搞定一道素菜。',tags:['快手','家常','8 分钟'],time:8,level:'简单',cat:['快手'],
+   ing:[['包菜','半颗'],['干辣椒','3 个'],['蒜','3 瓣'],['醋','半勺']],steps:['包菜手撕成片，洗净沥干。','热锅下油爆香蒜和干辣椒。','下包菜大火快炒 2 分钟，沿锅边淋醋，调盐出锅。'],tip:'一定要大火，火小了出水就塌了。'},
+  {id:'r13',name:'皮蛋瘦肉粥',emoji:'🥣',tone:'wheat',desc:'咸香顺滑，早上喝一碗很踏实。',tags:['咸鲜','养胃','40 分钟'],time:40,level:'简单',cat:['清淡','汤羹'],
+   ing:[['大米','80g'],['皮蛋','1 个'],['猪里脊','80g'],['姜丝','少许']],steps:['大米提前冷冻 2 小时，煮起来更快开花。','水开下米，小火煮 25 分钟。','下腌好的肉丝和皮蛋丁，再煮 5 分钟，调盐撒葱花。'],tip:'肉丝最后放，煮久了会柴。'},
+  {id:'r14',name:'凉拌黄瓜',emoji:'🥒',tone:'green',desc:'五分钟的解腻小菜，脆得响。',tags:['快手','清爽','5 分钟'],time:5,level:'简单',cat:['快手','清淡'],
+   ing:[['黄瓜','2 根'],['蒜','3 瓣'],['香醋','1 勺'],['辣椒油','半勺']],steps:['黄瓜拍裂切段，撒盐腌 5 分钟挤掉水。','蒜末、醋、生抽、辣椒油调成汁。','浇上拌匀，冰镇十分钟更好吃。'],tip:'拍过的黄瓜比切的更入味。'}
+];
+
+const ALTS = {
+  breakfast:[
+    {name:'皮蛋瘦肉粥',emoji:'🥣',tone:'wheat',desc:'咸香顺滑，早上喝一碗很踏实。',tags:['咸鲜','养胃','40 分钟']},
+    {name:'鸡蛋羹',emoji:'🥚',tone:'yellow',desc:'嫩得像布丁，配粥配饭都行。',tags:['清淡','快手','12 分钟']}
+  ],
+  lunch:[
+    {name:'咖喱鸡肉饭',emoji:'🍛',tone:'yellow',desc:'一锅炖完，土豆比鸡还好吃。',tags:['家常','下饭','40 分钟']},
+    {name:'麻婆豆腐',emoji:'🌶',tone:'red',desc:'麻辣鲜香，一碗饭根本不够。',tags:['下饭','川味','20 分钟']}
+  ],
+  dinner:[
+    {name:'香菇滑鸡',emoji:'🍗',tone:'brown',desc:'鸡肉嫩得能在嘴里化开。',tags:['家常','高蛋白','35 分钟']},
+    {name:'清蒸鲈鱼',emoji:'🐟',tone:'blue',desc:'鲜到不用调料，二十分钟上桌。',tags:['清淡','高蛋白','20 分钟']},
+    {name:'冬瓜排骨汤',emoji:'🍲',tone:'green',desc:'清甜不油腻，喝完胃里很舒服。',tags:['清淡','汤羹','60 分钟']}
+  ]
+};
+const ALT_IDX = {breakfast:0,lunch:0,dinner:0};
+
+/* ---------------- 路由 ---------------- */
+const screens = [...document.querySelectorAll('.screen')];
+const tabs = [...document.querySelectorAll('.tab')];
+const notes = [...document.querySelectorAll('.notes-body')];
+const railBtns = [...document.querySelectorAll('.rail nav button')];
+const tabbar = document.getElementById('tabbar');
+
+function go(name){
+  screens.forEach(s=>s.classList.toggle('active', s.dataset.screen===name));
+  notes.forEach(n=>n.hidden = n.dataset.notes!==name);
+  railBtns.forEach(b=>b.classList.toggle('on', b.dataset.go===name));
+  tabs.forEach(t=>t.classList.toggle('on', t.dataset.go===name));
+  tabbar.classList.toggle('hide', name==='detail');
+  document.getElementById('detailCta').classList.toggle('on', name==='detail');
+  document.querySelectorAll('.screen.active').forEach(s=>s.scrollTop=0);
+}
+document.addEventListener('click', e=>{
+  const goEl = e.target.closest('[data-go]');
+  if(!goEl) return;
+  if(goEl.dataset.go === 'detail'){ openDetail(current || RECIPES.find(r=>r.id==='r4')); }
+  else{ go(goEl.dataset.go); }
+});
+let current = null;
+
+/* ---------------- 今日三餐：换菜 / 打卡 ---------------- */
+document.querySelectorAll('.js-swap').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const card = btn.closest('.meal');
+    const meal = card.dataset.meal;
+    const pool = ALTS[meal];
+    const next = pool[ALT_IDX[meal] % pool.length];
+    ALT_IDX[meal]++;
+
+    card.style.transition='opacity .16s, transform .16s';
+    card.style.opacity='0'; card.style.transform='translateY(4px)';
+    setTimeout(()=>{
+      card.querySelector('[data-emoji]').textContent = next.emoji;
+      card.querySelector('[data-emoji]').className = 'dish-emoji '+TONE[next.tone];
+      card.querySelector('[data-name]').textContent = next.name;
+      card.querySelector('[data-desc]').textContent = next.desc;
+      card.querySelector('[data-tags]').innerHTML = next.tags.map(t=>`<span>${t}</span>`).join('');
+      card.style.opacity=''; card.style.transform='';
+    },160);
+  });
+});
+
+document.querySelectorAll('.js-eat').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const card = btn.closest('.meal');
+    const done = card.classList.toggle('is-done');
+    card.querySelector('.meal-state').textContent = done ? '已吃 ✓' : '待决定';
+    btn.textContent = done ? '已吃 ✓' : '吃这个';
+    if(done) card.classList.remove('is-now');
+  });
+});
+
+/* ---------------- 食谱库 ---------------- */
+const list = document.getElementById('recipeList');
+list.innerHTML = RECIPES.map(r=>`
+  <div class="row" data-id="${r.id}">
+    <div class="dish-emoji ${TONE[r.tone]}">${r.emoji}</div>
+    <div class="row-main">
+      <h3>${r.name}</h3>
+      <p>${r.desc}</p>
+      <div class="tags">${r.tags.slice(0,2).map(t=>`<span>${t}</span>`).join('')}<span>${r.time} 分钟</span></div>
+    </div>
+    <div class="arrow">›</div>
+  </div>
+`).join('');
+
+list.addEventListener('click', e=>{
+  const row = e.target.closest('.row');
+  if(!row) return;
+  openDetail(RECIPES.find(r=>r.id===row.dataset.id));
+});
+
+document.querySelectorAll('.chips button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.chips button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    const k = b.textContent;
+    const items = k==='全部' ? RECIPES : RECIPES.filter(r=>r.cat.includes(k));
+    list.innerHTML = items.length ? items.map(r=>`
+      <div class="row" data-id="${r.id}">
+        <div class="dish-emoji ${TONE[r.tone]}">${r.emoji}</div>
+        <div class="row-main">
+          <h3>${r.name}</h3>
+          <p>${r.desc}</p>
+          <div class="tags">${r.tags.slice(0,2).map(t=>`<span>${t}</span>`).join('')}<span>${r.time} 分钟</span></div>
+        </div>
+        <div class="arrow">›</div>
+      </div>`).join('') : '<p style="color:#B3A897;font-size:13px;text-align:center;padding:40px 0">这一类还没有菜，去后台加两道吧</p>';
+  });
+});
+
+/* ---------------- 菜谱详情 ---------------- */
+function openDetail(r){
+  if(!r) return;
+  current = r;
+  document.getElementById('dCover').className = 'detail-cover '+TONE[r.tone];
+  document.getElementById('dCover').innerHTML = r.emoji + '<button class="back" data-go="recipes">‹</button>';
+  document.getElementById('dName').textContent = r.name;
+  document.getElementById('dDesc').textContent = r.desc;
+  document.getElementById('dTags').innerHTML = r.tags.map(t=>`<span>${t}</span>`).join('');
+  document.getElementById('dTime').textContent = r.time;
+  document.getElementById('dLevel').textContent = r.level;
+  document.getElementById('dIng').innerHTML = r.ing.map(([a,b])=>`<div><span>${a}</span><i>${b}</i></div>`).join('');
+  document.getElementById('dSteps').innerHTML = r.steps.map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('dTip').textContent = r.tip;
+  const cta = document.getElementById('dCta');
+  cta.textContent = '安排进今天';
+  cta.onclick = ()=>{
+    cta.textContent = '已排进今晚 ✓';
+    cta.style.background = '#EAF0E6';
+    cta.style.color = '#6E7F5E';
+    setTimeout(()=>go('today'), 700);
+  };
+  go('detail');
+}
+
+/* ---------------- 说明面板开关 ---------------- */
+const notesEl = document.getElementById('notes');
+document.getElementById('hideNotes').onclick = ()=>{
+  notesEl.classList.add('hide');
+  document.getElementById('showNotes').classList.add('on');
+};
+document.getElementById('showNotes').onclick = ()=>{
+  notesEl.classList.remove('hide');
+  document.getElementById('showNotes').classList.remove('on');
+};
+
+/* 支持直接链接到某一屏，方便分享/截图 */
+const h = location.hash.replace('#','');
+if(h==='detail') openDetail(RECIPES.find(r=>r.id==='r4'));
+else if(['today','recipes'].includes(h)) go(h);
+</script>
+</body>
+</html>

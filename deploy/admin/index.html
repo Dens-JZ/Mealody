@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食序 Mealody · 运营后台原型（公网演示）</title>
+<style>
+  :root{--bg:#f4f2ed;--card:#fffdf8;--ink:#2e2a24;--muted:#8a8178;--line:#e7dfd2;--accent:#c25a3a;--accent-soft:#f5e3db}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);min-height:100vh}
+  input,select,textarea{font:inherit}
+  .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login-card{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 26px;box-shadow:0 8px 28px rgba(46,42,36,.06)}
+  .login-card h1{margin:0 0 6px;font-size:20px}
+  .login-card p{margin:0 0 20px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .fld{margin-bottom:14px}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .fld input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  .side{background:#2e2a24;color:#f7f2e9;padding:20px 0}
+  .side .logo{padding:0 20px 20px;font-size:13px;letter-spacing:.2em;color:#b3a897}
+  .side .logo b{display:block;font-size:18px;color:#fff;letter-spacing:0;margin-top:6px}
+  .side nav button{all:unset;display:block;width:100%;padding:11px 20px;font-size:13.5px;color:#c8c0b4;cursor:pointer}
+  .side nav button.on{background:rgba(255,255,255,.08);color:#fff;font-weight:600;border-right:3px solid var(--accent)}
+  .main{padding:24px 28px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+  .top h1{font-size:20px;margin:0}
+  .badge{font-size:11px;background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:999px;font-weight:600}
+  .panel{display:none}
+  .panel.on{display:block}
+  .view{display:none}
+  .view.on{display:block}
+  .card{background:var(--card);border-radius:14px;border:1px solid var(--line);padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(46,42,36,.04)}
+  .card h3{margin:0 0 12px;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:11.5px}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#f1eadd;color:#7a7264}
+  .tag.on{background:var(--accent-soft);color:var(--accent)}
+  .tag.draft{background:#ece7dc;color:#6f6659}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;margin:0;border:none;font:inherit;cursor:pointer;font-size:12.5px;line-height:1.35;padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;white-space:nowrap;vertical-align:middle;text-decoration:none}
+  .btn:focus{outline:none}
+  .btn:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px}
+  .btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  .recipe-list-card{padding-top:0}
+  .list-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 20px;margin:0 -20px 14px;border-bottom:1px solid var(--line)}
+  .ops-link{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .ops-link:hover{opacity:.8}
+  .status-cell{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .status-hint{font-size:11.5px;color:var(--muted);min-width:28px}
+  .switch-wrap{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex:none}
+  .switch-wrap input{position:absolute;opacity:0;width:0;height:0}
+  .switch-ui{width:42px;height:24px;background:#d8d0c4;border-radius:999px;position:relative;transition:background .2s}
+  .switch-ui::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px rgba(46,42,36,.18)}
+  .switch-wrap input:checked + .switch-ui{background:var(--accent)}
+  .switch-wrap input:checked + .switch-ui::after{transform:translateX(18px)}
+  .switch-wrap input:focus-visible + .switch-ui{outline:2px solid var(--accent-soft);outline-offset:2px}
+  .btn:disabled,.btn.ghost:disabled{opacity:.45;cursor:not-allowed}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs button{all:unset;padding:6px 12px;font-size:12px;border-radius:8px;cursor:pointer;color:var(--muted)}
+  .tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .dict-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding:6px;background:#f0ebe2;border-radius:12px;border:1px solid var(--line)}
+  .dict-tabs button{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;margin:0;border:1px solid transparent;font:inherit;cursor:pointer;font-size:13px;font-weight:600;line-height:1.35;padding:10px 18px;border-radius:9px;background:transparent;color:var(--muted);min-width:6.5em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .dict-tabs button:hover:not(.on){background:rgba(255,253,248,.65);color:var(--ink)}
+  .dict-tabs button.on{background:var(--card);color:var(--accent);border-color:var(--line);box-shadow:0 2px 8px rgba(46,42,36,.08)}
+  .dict-tabs button:focus{outline:none}
+  .dict-tabs button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px}
+  .tab-pane{display:none}
+  .tab-pane.on{display:block}
+  .form-grid{display:grid;gap:12px}
+  .form-grid label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px}
+  .foot-bar{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .draft-watermark{position:fixed;right:16px;bottom:16px;font-size:11px;color:#b3a897;background:rgba(255,253,248,.92);padding:8px 12px;border-radius:10px;border:1px dashed var(--line);max-width:300px;line-height:1.5}
+  .hidden{display:none!important}
+  .ing-inline .line{display:grid;grid-template-columns:1fr 1fr 28px;gap:8px;margin-bottom:8px;align-items:center}
+  .ing-inline input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+  .step-inline .line{display:grid;grid-template-columns:24px 1fr 28px;gap:8px;margin-bottom:8px;align-items:start}
+  .step-num{font-size:11px;color:var(--muted);padding-top:10px;text-align:right}
+  .step-inline textarea{min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical;width:100%}
+  .step-toolbar{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+  .step-toolbar button{all:unset;font-size:11px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:#fff;font-weight:600}
+  .step-preview{font-size:12px;line-height:1.65;color:#5c554a;padding:10px 12px;background:#fff;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+  .step-preview li{margin-bottom:6px}
+  .step-preview strong{color:#2e2a24}
+  .mp-map{font-size:12px;line-height:1.65;background:#ebe6dc;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#4a4338}
+  .mp-map code{font-size:11px;background:#fff;padding:1px 5px;border-radius:4px}
+  .del-btn{all:unset;cursor:pointer;color:#a64b3a;font-size:17px;text-align:center;line-height:1;padding:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;cursor:pointer;background:#fff}
+  .chips input{width:auto}
+  .empty{padding:28px 8px;text-align:center;color:var(--muted);font-size:13px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);background:rgba(46,42,36,.94);color:#fff9f0;padding:10px 16px;border-radius:999px;font-size:12.5px;opacity:0;pointer-events:none;transition:.2s;z-index:40}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .mask{position:fixed;inset:0;background:rgba(30,27,24,.42);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .mask.on{display:flex}
+  .dialog{width:min(420px,100%);background:var(--card);border-radius:16px;padding:22px 20px;border:1px solid var(--line)}
+  .dialog h3{margin:0 0 8px;font-size:16px}
+  .dialog p{margin:0 0 16px;font-size:13px;color:#5c554a;line-height:1.65}
+  .err{color:#a64b3a;font-size:12px;margin-top:8px}
+  .bulk-ta{width:100%;min-height:130px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.55;padding:10px;border:1px solid var(--line);border-radius:10px}
+  .post-split{display:grid;grid-template-columns:1fr min(320px,100%);gap:18px;align-items:start}
+  .mp-col-h{font-size:10.5px;color:var(--muted);margin:0 0 8px;line-height:1.5}
+  .mp-frame{border:7px solid #1e1b18;border-radius:26px;overflow:hidden;background:#fff9f0;box-shadow:0 16px 44px rgba(30,27,24,.14)}
+  .mp-bar{height:26px;background:#efe9de;font-size:10px;color:#8a8178;display:flex;align-items:center;justify-content:center}
+  .mp-body{padding:12px 14px 18px;font-size:12.5px;line-height:1.72;color:#4a4338;max-height:440px;overflow:auto}
+  .mp-body h2{font-size:15px;margin:10px 0 6px;color:#2e2a24;font-weight:700}
+  .mp-body h3{font-size:13.5px;margin:8px 0 4px;font-weight:600}
+  .mp-body p{margin:0 0 8px}
+  .mp-body ol,.mp-body ul{padding-left:1.15em;margin:0 0 8px}
+  .mp-body strong{font-weight:700;color:#2e2a24}
+  .flow-box{font-size:12px;line-height:1.65;color:#5c554a;background:#f0ebe2;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+  .notice-preview-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--accent-soft);border-radius:10px;font-size:12px;margin-bottom:10px}
+  .notice-preview-bar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .notice-preview-list{font-size:12px;line-height:1.6;color:#5c554a;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:160px;overflow:auto}
+  .notice-preview-list .ni{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .notice-preview-list .ni:last-child{margin:0;padding:0;border:none}
+  .notice-preview-list .ni-top{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:11px;color:var(--muted)}
+  .notice-preview-list .ni-pin{font-size:10px;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;font-weight:700}
+  .notice-preview-list b{font-size:13px;color:var(--ink)}
+  .check-row{display:flex;align-items:center;gap:8px;font-size:13px}
+  .check-row input{width:auto;margin:0}
+  .carousel-preview{position:relative;border-radius:14px;overflow:hidden;height:88px;margin-bottom:12px;box-shadow:0 2px 10px rgba(46,42,36,.12);color:#fff9f0}
+  .carousel-preview-inner{position:absolute;inset:0;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  .carousel-preview .c-emoji{font-size:22px;width:40px;height:40px;border-radius:12px;background:rgba(255,253,248,.18);display:flex;align-items:center;justify-content:center;flex:none}
+  .carousel-preview .c-k{font-size:9px;letter-spacing:.12em;opacity:.85}
+  .carousel-preview .c-title{font-size:13px;font-weight:700;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .carousel-preview .c-sub{font-size:10.5px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .post-cover-preview{border-radius:14px;padding:14px 12px;color:#fff9f0;margin-bottom:12px;min-height:100px;box-shadow:0 2px 10px rgba(46,42,36,.1)}
+  .post-cover-preview .post-emoji{font-size:28px;display:block;margin-bottom:8px}
+  .post-cover-preview .post-kicker{font-size:9.5px;letter-spacing:.14em;opacity:.85}
+  .post-cover-preview .post-title{font-size:16px;font-weight:700;margin:4px 0}
+  .post-cover-preview .post-sub{font-size:11px;opacity:.9;line-height:1.5}
+  .post-cover-preview .post-meta{font-size:10px;opacity:.75;margin-top:10px}
+  .form-section{font-size:12px;font-weight:700;color:var(--ink);margin:14px 0 8px;padding-top:4px;border-top:1px solid var(--line)}
+  .form-section:first-child{border:none;margin-top:0;padding-top:0}
+  @media(max-width:1100px){.post-split{grid-template-columns:1fr}}
+  @media(max-width:900px){.app{grid-template-columns:1fr}.side nav{display:flex;overflow-x:auto;padding:0 10px}.side nav button{white-space:nowrap;width:auto;padding:10px 14px}}
+</style>
+</head>
+<body>
+
+<section class="login" id="loginScreen">
+  <div class="login-card">
+    <h1>食序 · 运营后台</h1>
+    <p>AD4：单用户账号密码。原型任意密码点登录进入（对接后走真实 API）。</p>
+    <div class="fld"><label>账号</label><input id="loginUser" value="admin" autocomplete="username"></div>
+    <div class="fld"><label>密码</label><input id="loginPass" type="password" value="••••••" autocomplete="current-password"></div>
+    <button class="btn" type="button" id="loginBtn" style="width:100%;text-align:center;margin-top:6px">登录</button>
+  </div>
+</section>
+
+<div class="app hidden" id="appShell">
+  <aside class="side">
+    <div class="logo">MEALODY ADMIN<b>食序 · 后台</b></div>
+    <nav id="nav">
+      <button class="on" data-p="recipes">菜谱管理</button>
+      <button data-p="dict">字典与标签</button>
+      <button data-p="posts">帖子与轮播</button>
+      <button data-p="notices">公告</button>
+    </nav>
+    <p style="padding:16px 20px 0;font-size:11px;color:#8a8178;line-height:1.5">无「导入」菜单（D28）<br>无外部参考链接（D29）</p>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1 id="title">菜谱管理</h1>
+      <div class="row" style="margin:0">
+        <span class="badge" id="pageBadge">v0.7 · 字典四类可维护</span>
+        <button class="btn ghost" type="button" id="logoutBtn">退出</button>
+      </div>
+    </div>
+
+    <section class="panel on" data-p="recipes">
+      <div class="view on" id="recipeListView">
+        <div class="card recipe-list-card">
+          <div class="list-toolbar">
+            <button class="btn" type="button" id="newRecipe">+ 新建菜谱</button>
+            <button class="btn ghost" type="button" id="batchOff" disabled>批量下架</button>
+          </div>
+          <div class="row" style="margin-bottom:12px">
+            <input id="recipeSearch" placeholder="搜索菜名 / 食材" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff"/>
+            <select id="recipeCuisine"><option value="">全部菜系</option><option>湘</option><option>川</option><option>粤</option></select>
+            <select id="recipeStatus">
+              <option value="">全部状态</option>
+              <option value="on">上架中</option>
+              <option value="off">已下架</option>
+              <option value="draft">草稿</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th style="width:36px"><input type="checkbox" id="checkAll" title="全选"></th><th>菜名</th><th>菜系</th><th>类型</th><th>上架开关</th><th>更新</th><th>操作</th></tr></thead>
+            <tbody id="recipeTbody"></tbody>
+          </table>
+          <div class="empty hidden" id="recipeEmpty">没有符合条件的菜谱</div>
+        </div>
+      </div>
+      <div class="view" id="recipeEditView">
+        <button class="btn ghost" type="button" id="backRecipeList">‹ 返回列表</button>
+        <div class="card" style="margin-top:12px">
+          <h3 id="editRecipeTitle">编辑菜谱</h3>
+          <p class="hint" id="editStatusHint"></p>
+          <div class="mp-map"><b>与小程序菜谱详情页（v11）字段一一对应</b>：封面 → 菜名/简介/耗时/难度/类型 → 食材 → 做法（步骤内可加粗）→ 小贴士 → 配菜建议 → 标签。不提供外部参考链接（D29）。</div>
+          <div class="tabs" id="recipeTabs">
+            <button data-tab="cover">封面</button>
+            <button class="on" data-tab="base">基础信息</button>
+            <button data-tab="ing">食材</button>
+            <button data-tab="steps">做法步骤</button>
+            <button data-tab="tips">小贴士与配菜</button>
+            <button data-tab="tags">标签</button>
+          </div>
+          <div class="tab-pane" data-tab="cover">
+            <div class="form-grid">
+              <div><label>cover_image_url（上架必填）→ 详情顶栏图</label><input id="fCover" placeholder="https://..."></div>
+              <p class="hint">无视频（D18 / AD5）。</p>
+            </div>
+          </div>
+          <div class="tab-pane on" data-tab="base">
+            <div class="form-grid">
+              <div><label>菜名 → h2 标题</label><input id="fName"></div>
+              <div class="row"><div style="flex:1"><label>菜系徽标</label><select id="fCuisine"><option>湘</option><option>川</option><option>粤</option><option>鲁</option><option>苏</option><option>浙</option><option>闽</option><option>徽</option></select></div>
+              <div style="flex:1"><label>类型 cat（食谱库筛选）</label><select id="fCat"><option>荤菜</option><option>素菜</option><option>汤</option><option>下饭</option><option>快手</option></select></div></div>
+              <div class="row"><div style="flex:1"><label>耗时（分钟）</label><input id="fMinutes" type="number" min="1"></div>
+              <div style="flex:1"><label>难度</label><select id="fLevel"><option>简单</option><option>中等</option><option>难</option></select></div></div>
+              <div><label>简介</label><textarea id="fIntro" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="tab-pane" data-tab="ing">
+            <p class="hint" style="margin-top:0"><b>方案 A 行内增删</b>（名称 + 用量）→ 小程序「食材」两列列表。</p>
+            <div class="ing-inline" id="ingInline"></div>
+            <button class="btn ghost" type="button" id="addIngRow" style="margin-top:6px">+ 添加一行</button>
+          </div>
+          <div class="tab-pane" data-tab="steps">
+            <p class="hint" style="margin-top:0">选中文字点「加粗」，写入 <code>**这样**</code>；下方为小程序做法区预览。</p>
+            <div class="step-inline" id="stepInline"></div>
+            <button class="btn ghost" type="button" id="addStepRow">+ 添加一步</button>
+            <div class="step-preview"><b>小程序做法区预览</b><ol id="stepMpPreview"></ol></div>
+          </div>
+          <div class="tab-pane" data-tab="tips">
+            <div class="form-grid">
+              <div><label>小贴士 tips → 详情 tip-box</label><textarea id="fTips" rows="3"></textarea></div>
+              <div><label>配菜建议 pairing（小程序详情待补展示）</label><textarea id="fPairing" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="tab-pane" data-tab="tags">
+            <p class="hint" style="margin-top:0">口味标签 → 推荐加权 / 食谱库筛选；健康标签 → 粗粒度倾向。</p>
+            <p class="hint">口味</p>
+            <div class="chips" id="tasteChips"></div>
+            <p class="hint">健康</p>
+            <div class="chips" id="healthChips"></div>
+          </div>
+          <p class="err hidden" id="formErr"></p>
+          <div class="foot-bar">
+            <button class="btn ghost" type="button" id="saveDraft">保存草稿</button>
+            <button class="btn ghost" type="button" id="unpublishBtn">下架</button>
+            <button class="btn" type="button" id="publishBtn">保存并上架</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="dict">
+      <div class="card dict-card">
+        <h3 style="margin:0 0 8px">字典维护</h3>
+        <p class="hint" style="margin:0 0 14px">后台是唯一数据源。小程序<strong>启动时</strong>从接口一并拉取四类字典（不写死在代码里）；用户在端上不能改。停用后小程序不再展示该项；菜系停用参与「不推、不展示」硬过滤（与 v11 一致）。</p>
+        <div class="dict-tabs" id="dictTabs" role="tablist" aria-label="字典分类">
+          <button type="button" class="on" role="tab" aria-selected="true" data-dict="cuisine">菜系</button>
+          <button type="button" role="tab" aria-selected="false" data-dict="dish_category">菜品类型</button>
+          <button type="button" role="tab" aria-selected="false" data-dict="taste">口味标签</button>
+          <button type="button" role="tab" aria-selected="false" data-dict="avoid">忌口标签</button>
+        </div>
+        <div class="list-toolbar" style="margin-top:0">
+          <button class="btn" type="button" id="dictAdd">+ 新建项</button>
+          <span class="hint" id="dictTabHint" style="margin:0;flex:1"></span>
+        </div>
+        <table>
+          <thead><tr><th>代码</th><th>显示名</th><th style="width:72px">排序</th><th style="width:120px">启用</th><th style="width:100px">操作</th></tr></thead>
+          <tbody id="dictTbody"></tbody>
+        </table>
+        <div class="empty hidden" id="dictEmpty">当前分类暂无字典项</div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="posts">
+      <div class="view on" id="postListView">
+        <div class="card recipe-list-card">
+          <h3 style="margin:0 0 8px">帖子与轮播</h3>
+          <p class="hint" style="margin:0">06 §5.4：首页轮播 **不单独存图/文案**，与帖子同源（emoji、kicker、title、sub）；帖子顶图用渐变或 <code>cover_image_url</code>。</p>
+          <div class="list-toolbar">
+            <button class="btn" type="button" id="newPost">+ 新建帖子</button>
+          </div>
+          <table>
+            <thead><tr><th style="width:56px">顺序</th><th>帖子</th><th>栏目</th><th style="width:120px">轮播启用</th><th style="width:72px">操作</th></tr></thead>
+            <tbody id="postBannerTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="view" id="postEditView">
+        <button class="btn ghost" type="button" id="backPostList">‹ 返回列表</button>
+        <div class="card" style="margin-top:12px">
+          <h3 id="postEditTitle">编辑帖子</h3>
+          <div class="flow-box">
+            正文存 Markdown（D29：不渲染外链）。<b>轮播 slide</b>与<b>帖子顶图</b>共用下列封面字段；轮播上主要是 emoji + 四行字，顶图展示完整封面渐变/图片。
+          </div>
+          <div class="post-split">
+            <div>
+              <div class="form-section">轮播 & 帖子头（同源）</div>
+              <div class="form-grid" style="margin-bottom:10px">
+                <div><label>轮播 emoji</label><input id="postEmoji" placeholder="🌶" maxlength="4"></div>
+                <div><label>栏目标题 kicker</label><input id="postColumn" placeholder="湘味 · 饮食文化"></div>
+                <div><label>标题 title</label><input id="postHead" placeholder="湖南人的下饭哲学"></div>
+                <div><label>副标题 sub（轮播第三行 & 顶图副标）</label><input id="postSub" placeholder="一桌菜，先把米饭管够"></div>
+                <div><label>封面类型</label>
+                  <select id="postCoverMode"><option value="gradient">渐变（v11 默认）</option><option value="image">封面图 URL</option></select>
+                </div>
+                <div id="postCoverGradientWrap"><label>渐变预设</label>
+                  <select id="postCoverPreset">
+                    <option value="linear-gradient(135deg,#7A3B2A 0%,#C25A3A 62%,#E2A36B 100%)">暖色湘味</option>
+                    <option value="linear-gradient(135deg,#8A3A22 0%,#C9583A 60%,#E8A25E 100%)">红椒炒肉</option>
+                    <option value="linear-gradient(135deg,#2F3A3A 0%,#4A5550 55%,#8A7B62 100%)">冬日暖汤</option>
+                  </select>
+                </div>
+                <div id="postCoverUrlWrap" class="hidden"><label>封面图 URL（HTTPS）</label><input id="postCoverUrl" placeholder="https://… 与菜谱封面同类"></div>
+                <div><label>署名行 meta</label><input id="postMeta" placeholder="食序编辑部 · 12-19 · 后台创作"></div>
+                <div class="check-row"><input type="checkbox" id="postBannerEnabled" checked><label for="postBannerEnabled" style="margin:0;color:var(--ink)">加入首页轮播</label></div>
+                <div><label>轮播排序（越小越靠前）</label><input id="postBannerSort" type="number" min="1" step="1" value="1"></div>
+              </div>
+              <div class="form-section">正文 Markdown</div>
+              <textarea class="bulk-ta" id="postMd" style="min-height:220px"></textarea>
+              <div class="foot-bar" style="justify-content:flex-end;margin-top:12px">
+                <button class="btn" type="button" id="savePostBtn">保存并返回列表</button>
+              </div>
+            </div>
+            <div>
+              <p class="mp-col-h">首页轮播 slide 预览</p>
+              <div class="carousel-preview" id="carouselPreview"><div class="carousel-preview-inner"></div></div>
+              <p class="mp-col-h">帖子页顶图预览</p>
+              <div class="post-cover-preview" id="postCoverPreview"></div>
+              <div class="mp-frame">
+                <div class="mp-bar">正文区 · 预览</div>
+                <div class="mp-body" id="mpPreview"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="notices">
+      <div class="view on" id="noticeListView">
+        <div class="card recipe-list-card">
+          <h3 style="margin:0 0 8px">公告</h3>
+          <p class="hint" style="margin:0 0 0">对齐 06 §5.5：首页滚动条展示置顶或最新一条摘要；「全部」列表展示标题、置顶、日期、正文。小程序启动时与字典一并拉取。</p>
+          <div class="list-toolbar">
+            <button class="btn" type="button" id="newNotice">+ 新建公告</button>
+          </div>
+          <table>
+            <thead><tr><th>标题</th><th style="width:64px">置顶</th><th>有效期</th><th style="width:88px">展示</th><th style="width:120px">启用</th><th style="width:96px">操作</th></tr></thead>
+            <tbody id="noticeTbody"></tbody>
+          </table>
+          <div class="empty hidden" id="noticeEmpty">暂无公告</div>
+        </div>
+      </div>
+      <div class="view" id="noticeEditView">
+        <button class="btn ghost" type="button" id="backNoticeList">‹ 返回列表</button>
+        <div class="card" style="margin-top:12px">
+          <h3 id="noticeEditTitle">编辑公告</h3>
+          <p class="hint">保存后回到列表。置顶条用于首页公告栏滚动文案（优先展示置顶公告）。</p>
+          <div class="mp-map" style="margin-bottom:14px"><b>小程序预览</b>（v11 公告栏）</div>
+          <div class="notice-preview-bar">📣 <span class="t" id="noticeBarPreview">—</span><span style="font-size:10.5px;color:var(--muted)">全部 ›</span></div>
+          <div class="notice-preview-list" id="noticeListPreview"></div>
+          <div class="form-grid" style="margin-top:16px">
+            <div><label>标题</label><input id="noticeTitle" placeholder="如 菜谱库更新"></div>
+            <div><label>正文</label><textarea id="noticeBody" rows="4" placeholder="公告完整正文，会出现在「全部」列表里"></textarea></div>
+            <div class="check-row"><input type="checkbox" id="noticePinned"><label for="noticePinned" style="margin:0;color:var(--ink)">置顶（同时仅建议保留一条置顶）</label></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div><label>生效开始</label><input type="date" id="noticeStart"></div>
+              <div><label>生效结束（留空 = 长期）</label><input type="date" id="noticeEnd"></div>
+            </div>
+          </div>
+          <p class="err hidden" id="noticeFormErr"></p>
+          <div class="foot-bar">
+            <button class="btn ghost" type="button" id="deleteNoticeBtn" style="margin-right:auto;color:#a64b3a;border-color:#e0c4bc">删除</button>
+            <button class="btn" type="button" id="saveNoticeBtn">保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="mask" id="dictMask">
+  <div class="dialog" style="width:min(440px,100%)">
+    <h3 id="dictFormTitle">新建字典项</h3>
+    <p class="hint" id="dictFormHint" style="margin:0 0 12px"></p>
+    <div class="form-grid">
+      <div><label id="dictCodeLbl">代码</label><input id="dictCode" autocomplete="off" placeholder="如 xiang 或 湘"></div>
+      <div><label>显示名</label><input id="dictLabel" autocomplete="off" placeholder="如 湘菜"></div>
+      <div><label>排序（越小越靠前）</label><input id="dictSort" type="number" min="1" step="1" value="1"></div>
+    </div>
+    <p class="err hidden" id="dictFormErr"></p>
+    <div class="foot-bar">
+      <button class="btn ghost" type="button" id="dictFormCancel">取消</button>
+      <button class="btn" type="button" id="dictFormSave">保存</button>
+    </div>
+  </div>
+</div>
+<div class="mask" id="confirmMask">
+  <div class="dialog">
+    <h3 id="confirmTitle">确认</h3>
+    <p id="confirmText"></p>
+    <div class="foot-bar">
+      <button class="btn ghost" type="button" id="confirmCancel">取消</button>
+      <button class="btn" type="button" id="confirmOk">确认</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<p class="draft-watermark">后台原型定稿 v0.9 · 与小程序 v11 字段对齐见 docs/08</p>
+
+<script>
+const titles={recipes:'菜谱管理',dict:'字典与标签',posts:'帖子与轮播',notices:'公告'};
+const pageBadges={recipes:'v0.6 · 菜谱列表/编辑闭环',dict:'v0.7 · 字典四类可维护',posts:'v0.9 · 帖子封面+轮播字段',notices:'v0.8 · 公告可维护'};
+let postEditingId=null;
+const POST_MD_HUNAN=`## 一桌湘菜，辣椒是主角
+
+青椒、剁椒、干辣椒、小米椒——同一桌菜里，辣椒换着形态出场。
+
+### 下饭的三条朴素道理
+- 一是咸鲜打底，二是油香要足，三是口感要有对比
+- 一荤一素一汤，就能把一顿饭吃得踏实`;
+const POST_MD_CHILI=`## 选料与切配
+
+五花肉切薄片，青椒斜切段，蒜切片；豆豉一小把提前备好。
+
+**青椒一定要干煸出虎皮**，香气才够。`;
+let posts=[
+  {id:'p-hunan',emoji:'🌶',kicker:'湘味 · 饮食文化',title:'湖南人的下饭哲学',sub:'一桌菜，先把米饭管够',
+   coverMode:'gradient',coverGradient:'linear-gradient(135deg,#7A3B2A 0%,#C25A3A 62%,#E2A36B 100%)',coverUrl:'',
+   meta:'食序编辑部 · 12-19 · 后台创作',md:POST_MD_HUNAN,bannerEnabled:true,bannerSort:1},
+  {id:'p-chili',emoji:'🍳',kicker:'一道菜 · 做法',title:'辣椒炒肉的做法',sub:'湖南人的下饭菜第一名，青椒煸出虎皮香',
+   coverMode:'gradient',coverGradient:'linear-gradient(135deg,#8A3A22 0%,#C9583A 60%,#E8A25E 100%)',coverUrl:'',
+   meta:'食序编辑部 · 12-18 · 后台创作',md:POST_MD_CHILI,bannerEnabled:true,bannerSort:2},
+  {id:'p-soup',emoji:'🍲',kicker:'时令 · 大雪',title:'天冷了，今天来一锅热的',sub:'冬瓜排骨汤、番茄牛腩都在菜库里',
+   coverMode:'gradient',coverGradient:'linear-gradient(135deg,#2F3A3A 0%,#4A5550 55%,#8A7B62 100%)',coverUrl:'',
+   meta:'食序编辑部 · 12-15 · 后台创作',md:'## 汤不用复杂\n\n大雪之后，餐桌上最让人安心的就是一口热汤。',bannerEnabled:true,bannerSort:3}
+];
+function postCoverStyle(p){
+  if(p.coverMode==='image' && p.coverUrl) return `url(${p.coverUrl}) center/cover no-repeat`;
+  return p.coverGradient||'linear-gradient(135deg,#7A3B2A 0%,#C25A3A 62%,#E2A36B 100%)';
+}
+function readPostForm(){
+  return {
+    emoji:document.getElementById('postEmoji').value.trim()||'📄',
+    kicker:document.getElementById('postColumn').value.trim(),
+    title:document.getElementById('postHead').value.trim(),
+    sub:document.getElementById('postSub').value.trim(),
+    coverMode:document.getElementById('postCoverMode').value,
+    coverGradient:document.getElementById('postCoverPreset').value,
+    coverUrl:document.getElementById('postCoverUrl').value.trim(),
+    meta:document.getElementById('postMeta').value.trim(),
+    md:document.getElementById('postMd').value,
+    bannerEnabled:document.getElementById('postBannerEnabled').checked,
+    bannerSort:parseInt(document.getElementById('postBannerSort').value,10)||99
+  };
+}
+function syncPostCoverModeUi(){
+  const img=document.getElementById('postCoverMode').value==='image';
+  document.getElementById('postCoverGradientWrap').classList.toggle('hidden',img);
+  document.getElementById('postCoverUrlWrap').classList.toggle('hidden',!img);
+}
+function renderPostBannerList(){
+  const rows=posts.filter(p=>p.bannerEnabled).sort((a,b)=>a.bannerSort-b.bannerSort);
+  document.getElementById('postBannerTbody').innerHTML=rows.map(p=>`<tr>
+    <td>${p.bannerSort}</td>
+    <td>${esc(p.emoji)} ${esc(p.title)}</td>
+    <td>${esc(p.kicker)}</td>
+    <td><div class="status-cell">
+      <label class="switch-wrap"><input type="checkbox" class="post-banner-switch" data-id="${p.id}" checked><span class="switch-ui"></span></label>
+      <span class="status-hint">启用</span>
+    </div></td>
+    <td><button type="button" class="ops-link" data-post-edit="${p.id}">编辑</button></td>
+  </tr>`).join('');
+  const off=posts.filter(p=>!p.bannerEnabled);
+  if(off.length){
+    document.getElementById('postBannerTbody').innerHTML+=off.map(p=>`<tr style="opacity:.75">
+      <td>—</td><td>${esc(p.emoji)} ${esc(p.title)}</td><td>${esc(p.kicker)}</td>
+      <td><div class="status-cell"><span class="status-hint">未入轮播</span></div></td>
+      <td><button type="button" class="ops-link" data-post-edit="${p.id}">编辑</button></td>
+    </tr>`).join('');
+  }
+}
+function fillPostForm(p){
+  document.getElementById('postEmoji').value=p.emoji||'';
+  document.getElementById('postColumn').value=p.kicker||'';
+  document.getElementById('postHead').value=p.title||'';
+  document.getElementById('postSub').value=p.sub||'';
+  document.getElementById('postCoverMode').value=p.coverMode||'gradient';
+  document.getElementById('postCoverPreset').value=p.coverGradient||document.getElementById('postCoverPreset').options[0].value;
+  document.getElementById('postCoverUrl').value=p.coverUrl||'';
+  document.getElementById('postMeta').value=p.meta||'';
+  document.getElementById('postBannerEnabled').checked=!!p.bannerEnabled;
+  document.getElementById('postBannerSort').value=p.bannerSort||1;
+  document.getElementById('postMd').value=p.md||'';
+  syncPostCoverModeUi();
+}
+let noticeEditingId=null;
+let notices=[
+  {id:'n1',title:'菜谱库更新',body:'新增徽菜「臭鳜鱼」等 3 道菜，后台已同步到食谱库。',pinned:true,enabled:true,startAt:'2025-12-19',endAt:null,publishedAt:'2025-12-19'},
+  {id:'n2',title:'功能上线',body:'今天这桌支持「调整 / 取消」；一天最多中餐、晚餐两桌，调整后直接放回原位。',pinned:false,enabled:true,startAt:'2025-12-18',endAt:null,publishedAt:'2025-12-18'},
+  {id:'n3',title:'节气提醒',body:'大雪已过，天冷多喝汤；今天这桌会给汤品留个位置。',pinned:false,enabled:true,startAt:'2025-12-15',endAt:null,publishedAt:'2025-12-15'},
+  {id:'n4',title:'系统维护',body:'12 月 20 日 02:00–02:30 进行后台维护，期间推荐可能略慢，不影响已有数据。',pinned:false,enabled:true,startAt:'2025-12-12',endAt:'2025-12-21',publishedAt:'2025-12-12'}
+];
+function parseYmd(s){if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtNoticeMd(ymd){if(!ymd)return '';const p=parseYmd(ymd);return String(p.getMonth()+1).padStart(2,'0')+'-'+String(p.getDate()).padStart(2,'0');}
+function noticeValidityText(n){
+  if(!n.startAt && !n.endAt) return '长期';
+  if(n.startAt && !n.endAt) return fmtNoticeMd(n.startAt)+' 起 · 长期';
+  return fmtNoticeMd(n.startAt)+' ~ '+fmtNoticeMd(n.endAt);
+}
+function noticeDisplayStatus(n){
+  if(!n.enabled) return {label:'已停用',cls:'tag'};
+  const today=new Date(); today.setHours(0,0,0,0);
+  const st=n.startAt?parseYmd(n.startAt):null;
+  const en=n.endAt?parseYmd(n.endAt):null;
+  if(st && today<st) return {label:'未开始',cls:'tag draft'};
+  if(en && today>en) return {label:'已结束',cls:'tag'};
+  return {label:'展示中',cls:'tag on'};
+}
+function noticesForMp(){
+  return notices.filter(n=>{
+    if(!n.enabled) return false;
+    const s=noticeDisplayStatus(n);
+    return s.label==='展示中';
+  }).sort((a,b)=>{
+    if(a.pinned!==b.pinned) return a.pinned?-1:1;
+    return (b.startAt||'').localeCompare(a.startAt||'');
+  });
+}
+function updateNoticePreview(){
+  const title=document.getElementById('noticeTitle').value.trim();
+  const body=document.getElementById('noticeBody').value.trim();
+  const pinned=document.getElementById('noticePinned').checked;
+  const bar=document.getElementById('noticeBarPreview');
+  const line=title?(title+'：'+(body||'…')):'（填写标题与正文）';
+  bar.textContent=line;
+  const draft={title,body,pinned,startAt:document.getElementById('noticeStart').value};
+  const items=noticesForMp().filter(x=>x.id!==noticeEditingId);
+  if(title && body && noticeWouldShowDraft()) items.unshift({...draft,pinned});
+  items.sort((a,b)=>{if(a.pinned!==b.pinned)return a.pinned?-1:1;return 0});
+  document.getElementById('noticeListPreview').innerHTML=items.slice(0,4).map(n=>`<div class="ni">
+    <div class="ni-top"><b>${esc(n.title||'未命名')}</b>${n.pinned?'<span class="ni-pin">置顶</span>':''}<span>${fmtNoticeMd(n.startAt||n.publishedAt)||'—'}</span></div>
+    <p style="margin:0">${esc(n.body||'')}</p></div>`).join('')||'<p style="margin:0;color:var(--muted)">暂无展示中的公告</p>';
+}
+function noticeWouldShowDraft(){
+  if(!document.getElementById('noticeTitle').value.trim()) return false;
+  const enabled=true;
+  const fake={enabled,startAt:document.getElementById('noticeStart').value,endAt:document.getElementById('noticeEnd').value||null};
+  return noticeDisplayStatus(fake).label==='展示中';
+}
+function renderNoticeList(){
+  const rows=[...notices].sort((a,b)=>{
+    if(a.pinned!==b.pinned) return a.pinned?-1:1;
+    return (b.startAt||'').localeCompare(a.startAt||'');
+  });
+  const tb=document.getElementById('noticeTbody');
+  const empty=document.getElementById('noticeEmpty');
+  if(!rows.length){tb.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  tb.innerHTML=rows.map(n=>{
+    const st=noticeDisplayStatus(n);
+    return `<tr>
+      <td>${esc(n.title)}</td>
+      <td>${n.pinned?'<span class="tag on">置顶</span>':'—'}</td>
+      <td>${esc(noticeValidityText(n))}</td>
+      <td><span class="${st.cls}">${st.label}</span></td>
+      <td><div class="status-cell">
+        <label class="switch-wrap"><input type="checkbox" class="notice-enable-switch" data-id="${n.id}" ${n.enabled?'checked':''}><span class="switch-ui"></span></label>
+        <span class="status-hint">${n.enabled?'启用':'停用'}</span>
+      </div></td>
+      <td><button type="button" class="ops-link" data-notice-edit="${n.id}">编辑</button></td>
+    </tr>`;
+  }).join('');
+}
+function openNoticeEdit(id){
+  noticeEditingId=id||null;
+  let n=id?notices.find(x=>x.id===id):null;
+  if(!n){
+    const today=new Date();
+    const ymd=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    n={title:'',body:'',pinned:false,enabled:true,startAt:ymd,endAt:'',publishedAt:ymd};
+    document.getElementById('noticeEditTitle').textContent='新建公告';
+    document.getElementById('deleteNoticeBtn').classList.add('hidden');
+  } else {
+    document.getElementById('noticeEditTitle').textContent='编辑 · '+n.title;
+    document.getElementById('deleteNoticeBtn').classList.remove('hidden');
+  }
+  document.getElementById('noticeTitle').value=n.title||'';
+  document.getElementById('noticeBody').value=n.body||'';
+  document.getElementById('noticePinned').checked=!!n.pinned;
+  document.getElementById('noticeStart').value=n.startAt||'';
+  document.getElementById('noticeEnd').value=n.endAt||'';
+  document.getElementById('noticeFormErr').classList.add('hidden');
+  document.getElementById('noticeListView').classList.remove('on');
+  document.getElementById('noticeEditView').classList.add('on');
+  updateNoticePreview();
+}
+function closeNoticeToList(msg){
+  noticeEditingId=null;
+  document.getElementById('noticeEditView').classList.remove('on');
+  document.getElementById('noticeListView').classList.add('on');
+  renderNoticeList();
+  if(msg) toast(msg);
+}
+function saveNotice(){
+  const data={
+    title:document.getElementById('noticeTitle').value.trim(),
+    body:document.getElementById('noticeBody').value.trim(),
+    pinned:document.getElementById('noticePinned').checked,
+    startAt:document.getElementById('noticeStart').value,
+    endAt:document.getElementById('noticeEnd').value||null
+  };
+  if(!data.title){document.getElementById('noticeFormErr').textContent='请填写标题';document.getElementById('noticeFormErr').classList.remove('hidden');return;}
+  if(!data.body){document.getElementById('noticeFormErr').textContent='请填写正文';document.getElementById('noticeFormErr').classList.remove('hidden');return;}
+  if(!data.startAt){document.getElementById('noticeFormErr').textContent='请选择生效开始日期';document.getElementById('noticeFormErr').classList.remove('hidden');return;}
+  if(data.endAt && data.endAt<data.startAt){document.getElementById('noticeFormErr').textContent='结束日期不能早于开始日期';document.getElementById('noticeFormErr').classList.remove('hidden');return;}
+  if(data.pinned) notices.forEach(x=>{ if(x.id!==noticeEditingId) x.pinned=false; });
+  let n=noticeEditingId?notices.find(x=>x.id===noticeEditingId):null;
+  if(!n){
+    n={id:'nx'+Date.now(),enabled:true,publishedAt:data.startAt};
+    notices.unshift(n);
+    noticeEditingId=n.id;
+  }
+  Object.assign(n,data,{publishedAt:n.publishedAt||data.startAt});
+  closeNoticeToList('已保存：'+data.title);
+}
+const TASTES=['香辣','咸鲜','麻辣','酸甜','咸甜','咸香','清淡','家常','下饭','快手','蒸菜','开胃','宴客'];
+const AVOID_SEED=['猪肉','牛肉','鸡肉','鱼虾','鸡蛋','奶制品','豆制品','花生','小麦','辣'];
+const DICT_META={
+  cuisine:{title:'菜系',hint:'食谱库横滑 chips、菜谱详情徽标；代码填 v11 的 data-cuisine（如 湘），显示名如 湘菜。',codeLabel:'代码（菜谱字段 cuisine）'},
+  dish_category:{title:'菜品类型',hint:'食谱库「类型」筛选：荤菜/素菜/汤/下饭/快手 等。',codeLabel:'代码（菜谱字段 cat）'},
+  taste:{title:'口味标签',hint:'推荐设置 / 首次引导口味，与小程序 TASTE_OPTS 同源，勿写死在端上。',codeLabel:'代码（唯一键）'},
+  avoid:{title:'忌口标签',hint:'推荐设置 / 首次引导忌口，与 AVOID_OPTS 同源。',codeLabel:'代码（唯一键）'}
+};
+let dictActiveType='cuisine';
+let dictEditingId=null;
+function slugCode(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_\u4e00-\u9fff]/g,'');}
+function dictSeed(){
+  const cu=['湘','川','粤','鲁','苏','浙','闽','徽'].map((c,i)=>({id:'dc'+(i+1),type:'cuisine',code:c,label:c+'菜',sort:i+1,enabled:true}));
+  const cat=['荤菜','素菜','汤','下饭','快手'].map((x,i)=>({id:'dk'+(i+1),type:'dish_category',code:x,label:x,sort:i+1,enabled:true}));
+  const ta=TASTES.map((x,i)=>({id:'dt'+(i+1),type:'taste',code:slugCode(x)||('t'+i),label:x,sort:i+1,enabled:true}));
+  const av=AVOID_SEED.map((x,i)=>({id:'da'+(i+1),type:'avoid',code:slugCode(x)||('a'+i),label:x,sort:i+1,enabled:true}));
+  return [...cu,...cat,...ta,...av];
+}
+let dictItems=dictSeed();
+const HEALTH=['清淡少油','高蛋白','蔬菜足','热量偏高','油炸'];
+let recipes=[
+  {id:'x1',emoji:'🌶',name:'辣椒炒肉',cuisine:'湘',cat:'荤菜',minutes:20,level:'简单',
+   intro:'湖南人的下饭第一名，青椒煸出虎皮最香。',cover:'https://example.com/lajiao.jpg',
+   ings:[['五花肉','200g'],['青椒','4个'],['豆豉','1小把'],['蒜','3瓣']],
+   steps:['肉切薄片，青椒斜切段，蒜切片。','锅里不放油，先把青椒**干煸到起虎皮**，盛出备用。','下肉片煸出油，加蒜片和豆豉炒香，倒回青椒，调盐和生抽翻匀。'],
+   tips:'青椒一定要干煸出虎皮，香气才够。',pairing:'适合搭配手撕包菜或冬瓜排骨汤。',
+   tastes:['下饭','香辣'],health:['热量偏高'],status:'on',updated:'12-19'},
+  {id:'x7',emoji:'🍲',name:'冬瓜排骨汤',cuisine:'湘',cat:'汤',minutes:60,level:'简单',
+   intro:'清甜不油腻，喝完胃里很舒服。',cover:'https://example.com/donggua.jpg',
+   ings:[['排骨','400g'],['冬瓜','500g'],['姜','3片']],
+   steps:['排骨冷水下锅焯水，冲净浮沫。','加姜片和足量水，小火炖 40 分钟。','下冬瓜块再炖 15 分钟，调盐。'],
+   tips:'冬瓜皮别削太干净，皮能增香。',pairing:'配辣椒炒肉正好一荤一汤。',
+   tastes:['清淡'],health:['清淡少油'],status:'on',updated:'12-18'},
+  {id:'x13',emoji:'🥬',name:'白灼菜心',cuisine:'粤',cat:'素菜',minutes:8,level:'简单',
+   intro:'一根一口清甜，全靠那勺豉油。',cover:'https://example.com/caixin.jpg',
+   ings:[['菜心','300g'],['豉油','2勺'],['蒜','2瓣']],
+   steps:['水开后下菜心，焯至断生。','捞出装盘，淋豉油。'],
+   tips:'焯水加几滴油，颜色更绿。',pairing:'配任意荤菜都合适。',
+   tastes:['清淡'],health:['蔬菜足'],status:'off',updated:'12-10'}
+];
+let editingId=null;
+let selected=new Set();
+let confirmFn=null;
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function inlineMd(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('on');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),1800);
+}
+function ask(title,text,fn){
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmText').textContent=text;
+  confirmFn=fn;
+  document.getElementById('confirmMask').classList.add('on');
+}
+function statusHint(s){return s==='on'?'上架':s==='off'?'下架':'草稿';}
+const statusLabel=statusHint;
+function closeEditToList(msg){
+  editingId=null;
+  document.getElementById('recipeEditView').classList.remove('on');
+  document.getElementById('recipeListView').classList.add('on');
+  renderRecipeList();
+  if(msg) toast(msg);
+}
+
+function dictOfType(t){return dictItems.filter(x=>x.type===t).sort((a,b)=>a.sort-b.sort||a.label.localeCompare(b.label,'zh'));}
+function nextDictSort(t){const rows=dictOfType(t);return rows.length?Math.max(...rows.map(x=>x.sort))+1:1;}
+function renderDictList(){
+  const meta=DICT_META[dictActiveType];
+  document.getElementById('dictTabHint').textContent=meta?meta.hint:'';
+  const rows=dictOfType(dictActiveType);
+  const tb=document.getElementById('dictTbody');
+  const empty=document.getElementById('dictEmpty');
+  if(!rows.length){
+    tb.innerHTML='';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td><code>${esc(r.code)}</code></td>
+    <td>${esc(r.label)}</td>
+    <td>${esc(r.sort)}</td>
+    <td><div class="status-cell">
+      <label class="switch-wrap" title="${r.enabled?'停用后小程序不展示':'启用'}">
+        <input type="checkbox" class="dict-enable-switch" data-id="${r.id}" ${r.enabled?'checked':''}>
+        <span class="switch-ui"></span>
+      </label>
+      <span class="status-hint">${r.enabled?'启用':'停用'}</span>
+    </div></td>
+    <td>
+      <button type="button" class="ops-link" data-dict-edit="${r.id}">编辑</button>
+      <button type="button" class="ops-link" data-dict-del="${r.id}" style="margin-left:10px;color:#a64b3a">删除</button>
+    </td>
+  </tr>`).join('');
+}
+function openDictForm(id){
+  dictEditingId=id||null;
+  const meta=DICT_META[dictActiveType];
+  document.getElementById('dictFormTitle').textContent=id?'编辑 · '+meta.title:'新建 · '+meta.title;
+  document.getElementById('dictFormHint').textContent=meta.hint;
+  document.getElementById('dictCodeLbl').textContent=meta.codeLabel;
+  document.getElementById('dictFormErr').classList.add('hidden');
+  let row=id?dictItems.find(x=>x.id===id):null;
+  if(!row){
+    document.getElementById('dictCode').value='';
+    document.getElementById('dictCode').disabled=false;
+    document.getElementById('dictLabel').value='';
+    document.getElementById('dictSort').value=nextDictSort(dictActiveType);
+  } else {
+    document.getElementById('dictCode').value=row.code;
+    document.getElementById('dictCode').disabled=false;
+    document.getElementById('dictLabel').value=row.label;
+    document.getElementById('dictSort').value=row.sort;
+  }
+  document.getElementById('dictMask').classList.add('on');
+}
+function validateDictForm(data,id){
+  if(!data.code){return '请填写代码';}
+  if(!data.label){return '请填写显示名';}
+  if(!data.sort||data.sort<1){return '排序须为 ≥1 的整数';}
+  const dup=dictItems.find(x=>x.type===dictActiveType && x.code===data.code && x.id!==id);
+  if(dup) return '同分类下代码「'+data.code+'」已存在';
+  return '';
+}
+function saveDictForm(){
+  const data={
+    code:document.getElementById('dictCode').value.trim(),
+    label:document.getElementById('dictLabel').value.trim(),
+    sort:parseInt(document.getElementById('dictSort').value,10)||0
+  };
+  const err=validateDictForm(data,dictEditingId);
+  if(err){
+    const el=document.getElementById('dictFormErr');
+    el.textContent=err; el.classList.remove('hidden'); return;
+  }
+  if(dictEditingId){
+    const row=dictItems.find(x=>x.id===dictEditingId);
+    if(row) Object.assign(row,data);
+    toast('已更新：'+data.label);
+  } else {
+    dictItems.push({id:'dx'+Date.now(),type:dictActiveType,enabled:true,...data});
+    toast('已新建：'+data.label);
+  }
+  document.getElementById('dictMask').classList.remove('on');
+  dictEditingId=null;
+  renderDictList();
+}
+
+function filteredRecipes(){
+  const q=document.getElementById('recipeSearch').value.trim();
+  const c=document.getElementById('recipeCuisine').value;
+  const st=document.getElementById('recipeStatus').value;
+  return recipes.filter(r=>{
+    if(c && r.cuisine!==c) return false;
+    if(st && r.status!==st) return false;
+    if(!q) return true;
+    const hay=r.name+' '+r.ings.map(x=>x[0]).join(' ');
+    return hay.includes(q);
+  });
+}
+function renderRecipeList(){
+  const rows=filteredRecipes();
+  const tb=document.getElementById('recipeTbody');
+  document.getElementById('recipeEmpty').classList.toggle('hidden', rows.length>0);
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td><input type="checkbox" data-check="${r.id}" ${selected.has(r.id)?'checked':''}></td>
+    <td>${esc(r.emoji)} ${esc(r.name||'（未命名）')}</td>
+    <td>${esc(r.cuisine)}</td>
+    <td>${esc(r.cat)}</td>
+    <td><div class="status-cell">
+      <label class="switch-wrap" title="${r.status==='on'?'关闭即下架':r.status==='draft'?'打开并校验后可上架':'打开并校验后可上架'}">
+        <input type="checkbox" class="status-switch" data-id="${r.id}" ${r.status==='on'?'checked':''}>
+        <span class="switch-ui"></span>
+      </label>
+      <span class="status-hint">${statusHint(r.status)}</span>
+      ${r.status==='draft'?'<span class="tag draft">未发布</span>':''}
+    </div></td>
+    <td>${esc(r.updated)}</td>
+    <td><button type="button" class="ops-link" data-edit="${r.id}">编辑</button></td>
+  </tr>`).join('');
+  const visibleIds=rows.map(r=>r.id);
+  document.getElementById('checkAll').checked=visibleIds.length>0 && visibleIds.every(id=>selected.has(id));
+  document.getElementById('batchOff').disabled=[...selected].filter(id=>recipes.find(r=>r.id===id && r.status==='on')).length===0;
+}
+function renderChips(boxId, options, selectedArr, attr){
+  document.getElementById(boxId).innerHTML=options.map(t=>
+    `<label><input type="checkbox" data-${attr}="${esc(t)}" ${selectedArr.includes(t)?'checked':''}>${esc(t)}</label>`
+  ).join('');
+}
+function readChecked(attr){
+  return [...document.querySelectorAll(`[data-${attr}]`)].filter(x=>x.checked).map(x=>x.getAttribute('data-'+attr));
+}
+
+function renderIngInline(data){
+  const box=document.getElementById('ingInline');
+  const rows=data.length?data:[['','']];
+  box.innerHTML=rows.map((pair,i)=>`<div class="line" data-i="${i}">
+    <input class="ing-name" value="${esc(pair[0])}" placeholder="食材名">
+    <input class="ing-amt" value="${esc(pair[1])}" placeholder="用量">
+    <button type="button" class="del-btn" data-del-ing title="删除">×</button></div>`).join('');
+}
+function readIngInline(){
+  return [...document.querySelectorAll('#ingInline .line')].map(row=>{
+    const ns=row.querySelectorAll('input');
+    return [ns[0].value.trim(), ns[1].value.trim()];
+  }).filter(r=>r[0]||r[1]);
+}
+function renderStepInline(steps){
+  const box=document.getElementById('stepInline');
+  const rows=steps.length?steps:[''];
+  box.innerHTML=rows.map((t,i)=>`<div class="line" data-i="${i}">
+    <span class="step-num">${i+1}.</span>
+    <div><div class="step-toolbar"><button type="button" data-bold-step>加粗 **</button></div>
+    <textarea class="step-txt">${esc(t)}</textarea></div>
+    <button type="button" class="del-btn" data-del-step title="删除">×</button></div>`).join('');
+  updateStepPreview();
+}
+function wrapBoldInTextarea(ta){
+  const s=ta.selectionStart,e=ta.selectionEnd;
+  const v=ta.value;
+  const sel=v.slice(s,e)||'要点';
+  ta.value=v.slice(0,s)+'**'+sel+'**'+v.slice(e);
+  ta.focus();
+  updateStepPreview();
+}
+function updateStepPreview(){
+  const ol=document.getElementById('stepMpPreview');
+  if(!ol)return;
+  ol.innerHTML=readStepInline().map(t=>'<li>'+inlineMd(t)+'</li>').join('')||'<li class="hint">（暂无步骤）</li>';
+}
+function readStepInline(){
+  return [...document.querySelectorAll('#stepInline .step-txt')].map(t=>t.value.trim()).filter(Boolean);
+}
+function renumberSteps(){
+  document.querySelectorAll('#stepInline .step-num').forEach((n,i)=>{ n.textContent=(i+1)+'.'; });
+}
+
+function fillForm(r){
+  document.getElementById('fCover').value=r.cover||'';
+  document.getElementById('fName').value=r.name||'';
+  document.getElementById('fCuisine').value=r.cuisine||'湘';
+  document.getElementById('fCat').value=r.cat||'荤菜';
+  document.getElementById('fMinutes').value=r.minutes||20;
+  document.getElementById('fLevel').value=r.level||'简单';
+  document.getElementById('fIntro').value=r.intro||'';
+  document.getElementById('fTips').value=r.tips||'';
+  document.getElementById('fPairing').value=r.pairing||'';
+  renderIngInline(r.ings||[]);
+  renderStepInline(r.steps||[]);
+  renderChips('tasteChips', TASTES, r.tastes||[], 'taste');
+  renderChips('healthChips', HEALTH, r.health||[], 'health');
+  document.getElementById('formErr').classList.add('hidden');
+  document.getElementById('unpublishBtn').disabled=r.status!=='on';
+  document.getElementById('editStatusHint').textContent='当前状态：'+statusLabel(r.status)+'。保存草稿不会出现在小程序推荐里；上架后进入食谱库与推荐池。';
+}
+function collectForm(){
+  return {
+    cover:document.getElementById('fCover').value.trim(),
+    name:document.getElementById('fName').value.trim(),
+    cuisine:document.getElementById('fCuisine').value,
+    cat:document.getElementById('fCat').value,
+    minutes:Number(document.getElementById('fMinutes').value)||0,
+    level:document.getElementById('fLevel').value,
+    intro:document.getElementById('fIntro').value.trim(),
+    tips:document.getElementById('fTips').value.trim(),
+    pairing:document.getElementById('fPairing').value.trim(),
+    ings:readIngInline(),
+    steps:readStepInline(),
+    tastes:readChecked('taste'),
+    health:readChecked('health')
+  };
+}
+function showErr(msg){
+  const el=document.getElementById('formErr');
+  el.textContent=msg; el.classList.remove('hidden');
+}
+function validate(data, forPublish){
+  if(!data.name) return '请填写菜名';
+  if(forPublish){
+    if(!data.cover) return '上架前请填写封面图 URL';
+    if(!data.ings.length) return '上架前至少填写一种食材';
+    if(!data.steps.length) return '上架前至少填写一步做法';
+    if(!data.tips) return '上架前请填写小贴士';
+  }
+  return '';
+}
+function applyRecipeData(r, data){
+  Object.assign(r, data, {updated:'12-21'});
+}
+function trySetStatus(r, status){
+  if(status==='on'){
+    const err=validate(r, true);
+    if(err){ toast(err); return err; }
+    r.status='on';
+  } else {
+    r.status= status==='draft' ? 'draft' : 'off';
+  }
+  r.updated='12-21';
+  return '';
+}
+function persist(status, backToList){
+  const data=collectForm();
+  const err=validate(data, status==='on');
+  if(err){ showErr(err); return false; }
+  let r=recipes.find(x=>x.id===editingId);
+  if(!r){
+    r={id:'n'+Date.now(), emoji:'🍽', status:'draft', updated:'12-21'};
+    recipes.unshift(r);
+    editingId=r.id;
+  }
+  applyRecipeData(r, data);
+  r.status=status;
+  r.updated='12-21';
+  document.getElementById('formErr').classList.add('hidden');
+  const msg=status==='on'?'已保存并上架：'+r.name:status==='off'?'已下架：'+r.name:'已保存草稿：'+r.name;
+  if(backToList!==false) closeEditToList(msg);
+  else {
+    document.getElementById('editRecipeTitle').textContent=(status==='draft'?'草稿 · ':'编辑 · ')+r.name;
+    fillForm(r);
+    renderRecipeList();
+    toast(msg);
+  }
+  return true;
+}
+
+function openRecipeEdit(id){
+  const r=recipes.find(x=>x.id===id);
+  if(!r) return;
+  editingId=id;
+  document.getElementById('editRecipeTitle').textContent='编辑 · '+(r.name||'未命名');
+  fillForm(r);
+  document.querySelectorAll('#recipeTabs button').forEach((x,i)=>x.classList.toggle('on', x.dataset.tab==='base'));
+  document.querySelectorAll('#recipeEditView .tab-pane').forEach(p=>p.classList.toggle('on', p.dataset.tab==='base'));
+  document.getElementById('recipeListView').classList.remove('on');
+  document.getElementById('recipeEditView').classList.add('on');
+}
+function openNewRecipe(){
+  const r={id:'n'+Date.now(), emoji:'🍽', name:'', cuisine:'湘', cat:'荤菜', minutes:20, level:'简单',
+    intro:'', cover:'', ings:[['','']], steps:[''], tips:'', pairing:'', tastes:[], health:[], status:'draft', updated:'12-21'};
+  recipes.unshift(r);
+  openRecipeEdit(r.id);
+  document.getElementById('editRecipeTitle').textContent='新建菜谱';
+}
+
+function renderPostMd(md){
+  const lines=md.replace(/\r\n/g,'\n').split('\n');
+  let html='', inOl=false, inUl=false;
+  const closeLists=()=>{if(inOl){html+='</ol>';inOl=false}if(inUl){html+='</ul>';inUl=false}};
+  for(let raw of lines){
+    let line=raw.trimEnd();
+    if(!line.trim()){closeLists();continue}
+    if(/^##\s+/.test(line)){closeLists();html+='<h2>'+esc(line.replace(/^##\s+/,''))+'</h2>';continue}
+    if(/^###\s+/.test(line)){closeLists();html+='<h3>'+esc(line.replace(/^###\s+/,''))+'</h3>';continue}
+    let m;
+    if((m=line.match(/^\d+\.\s+(.*)/))){if(!inOl){closeLists();html+='<ol>';inOl=true}html+='<li>'+inlineMd(m[1])+'</li>';continue}
+    if(/^[-*]\s+/.test(line)){if(!inUl){closeLists();html+='<ul>';inUl=true}html+='<li>'+inlineMd(line.replace(/^[-*]\s+/,''))+'</li>';continue}
+    closeLists();html+='<p>'+inlineMd(line)+'</p>';
+  }
+  closeLists();
+  return html;
+}
+function updatePostPreview(){
+  const d=readPostForm();
+  const css=postCoverStyle(d);
+  const car=document.getElementById('carouselPreview');
+  car.style.background=css;
+  car.querySelector('.carousel-preview-inner').innerHTML=`
+    <span class="c-emoji">${esc(d.emoji)}</span>
+    <hgroup class="c-main" style="min-width:0;margin:0">
+      <span class="c-k">${esc(d.kicker||'栏目')}</span>
+      <div class="c-title">${esc(d.title||'标题')}</div>
+      <div class="c-sub">${esc(d.sub||'副标题')}</div>
+    </hgroup>`;
+  const cov=document.getElementById('postCoverPreview');
+  cov.style.background=css;
+  cov.innerHTML=`<span class="post-emoji">${esc(d.emoji)}</span>
+    <div class="post-kicker">${esc(d.kicker)}</div>
+    <div class="post-title">${esc(d.title)}</div>
+    <div class="post-sub">${esc(d.sub)}</div>
+    <div class="post-meta">${esc(d.meta)}</div>`;
+  document.getElementById('mpPreview').innerHTML=renderPostMd(d.md);
+}
+
+document.getElementById('loginBtn').onclick=()=>{
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  renderRecipeList();
+  setPageBadge('recipes');
+};
+document.getElementById('logoutBtn').onclick=()=>{
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+};
+function setPageBadge(key){
+  const el=document.getElementById('pageBadge');
+  if(el && pageBadges[key]) el.textContent=pageBadges[key];
+}
+document.getElementById('nav').onclick=e=>{
+  const b=e.target.closest('button[data-p]');if(!b)return;
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.p));
+  document.getElementById('title').textContent=titles[b.dataset.p];
+  setPageBadge(b.dataset.p);
+  if(b.dataset.p==='recipes'){
+    document.getElementById('recipeListView').classList.add('on');
+    document.getElementById('recipeEditView').classList.remove('on');
+    renderRecipeList();
+  }
+  if(b.dataset.p==='dict') renderDictList();
+  if(b.dataset.p==='posts'){
+    document.getElementById('postListView').classList.add('on');
+    document.getElementById('postEditView').classList.remove('on');
+    renderPostBannerList();
+  }
+  if(b.dataset.p==='notices'){
+    document.getElementById('noticeListView').classList.add('on');
+    document.getElementById('noticeEditView').classList.remove('on');
+    renderNoticeList();
+  }
+};
+document.getElementById('newNotice').onclick=()=>openNoticeEdit(null);
+document.getElementById('backNoticeList').onclick=()=>closeNoticeToList();
+document.getElementById('saveNoticeBtn').onclick=saveNotice;
+document.getElementById('deleteNoticeBtn').onclick=()=>{
+  const n=notices.find(x=>x.id===noticeEditingId);
+  if(!n) return;
+  ask('删除公告','确定删除「'+n.title+'」？',()=>{
+    notices=notices.filter(x=>x.id!==n.id);
+    closeNoticeToList('已删除');
+  });
+};
+['noticeTitle','noticeBody','noticePinned','noticeStart','noticeEnd'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',updateNoticePreview);
+  document.getElementById(id).addEventListener('change',updateNoticePreview);
+});
+document.getElementById('noticeListView').onclick=e=>{
+  const ed=e.target.closest('[data-notice-edit]');
+  if(ed) openNoticeEdit(ed.dataset.noticeEdit);
+};
+document.getElementById('noticeListView').onchange=e=>{
+  if(!e.target.matches('.notice-enable-switch')) return;
+  const n=notices.find(x=>x.id===e.target.dataset.id);
+  if(!n) return;
+  if(e.target.checked){ n.enabled=true; renderNoticeList(); toast('已启用'); return; }
+  e.target.checked=true;
+  ask('停用公告','停用后小程序不再展示该条。',()=>{ n.enabled=false; renderNoticeList(); toast('已停用'); });
+};
+document.getElementById('dictTabs').onclick=e=>{
+  const t=e.target.closest('button[data-dict]');if(!t)return;
+  dictActiveType=t.dataset.dict;
+  document.querySelectorAll('#dictTabs button').forEach(x=>{
+    const on=x===t;
+    x.classList.toggle('on',on);
+    x.setAttribute('aria-selected',on?'true':'false');
+  });
+  renderDictList();
+};
+document.getElementById('dictAdd').onclick=()=>openDictForm(null);
+document.getElementById('dictFormCancel').onclick=()=>{
+  document.getElementById('dictMask').classList.remove('on'); dictEditingId=null;
+};
+document.getElementById('dictFormSave').onclick=saveDictForm;
+document.getElementById('dictMask').onclick=e=>{
+  if(e.target.id==='dictMask'){ document.getElementById('dictMask').classList.remove('on'); dictEditingId=null; }
+};
+document.querySelector('section[data-p="dict"]').onclick=e=>{
+  const ed=e.target.closest('[data-dict-edit]');
+  if(ed){ openDictForm(ed.dataset.dictEdit); return; }
+  const del=e.target.closest('[data-dict-del]');
+  if(del){
+    const row=dictItems.find(x=>x.id===del.dataset.dictDel);
+    if(!row) return;
+    ask('删除字典项','确定删除「'+row.label+'」（'+row.code+'）？删除后需重新发布小程序缓存才生效。',()=>{
+      dictItems=dictItems.filter(x=>x.id!==row.id);
+      renderDictList(); toast('已删除：'+row.label);
+    });
+  }
+};
+document.querySelector('section[data-p="dict"]').onchange=e=>{
+  if(!e.target.matches('.dict-enable-switch')) return;
+  const row=dictItems.find(x=>x.id===e.target.dataset.id);
+  if(!row) return;
+  if(e.target.checked){
+    row.enabled=true; renderDictList(); toast('已启用：'+row.label);
+    return;
+  }
+  e.target.checked=true;
+  ask('停用字典项','停用后「'+row.label+'」不再出现在小程序对应位置。',()=>{
+    row.enabled=false; renderDictList(); toast('已停用：'+row.label);
+  });
+};
+document.getElementById('recipeSearch').oninput=renderRecipeList;
+document.getElementById('recipeCuisine').onchange=renderRecipeList;
+document.getElementById('recipeStatus').onchange=renderRecipeList;
+document.getElementById('newRecipe').onclick=openNewRecipe;
+document.getElementById('backRecipeList').onclick=()=>{
+  const r=recipes.find(x=>x.id===editingId);
+  if(r && !r.name && r.status==='draft' && !r.ings.length && !r.steps.length){
+    recipes=recipes.filter(x=>x.id!==editingId);
+  }
+  document.getElementById('recipeEditView').classList.remove('on');
+  document.getElementById('recipeListView').classList.add('on');
+  renderRecipeList();
+};
+document.getElementById('recipeListView').onclick=e=>{
+  const ed=e.target.closest('[data-edit]');
+  if(ed) openRecipeEdit(ed.dataset.edit);
+};
+document.getElementById('recipeListView').onchange=e=>{
+  if(e.target.id==='checkAll'){
+    filteredRecipes().forEach(r=>{ if(e.target.checked) selected.add(r.id); else selected.delete(r.id); });
+    renderRecipeList(); return;
+  }
+  const id=e.target.getAttribute('data-check');
+  if(id){
+    if(e.target.checked) selected.add(id); else selected.delete(id);
+    renderRecipeList(); return;
+  }
+  if(!e.target.matches('.status-switch')) return;
+  const rid=e.target.dataset.id;
+  const r=recipes.find(x=>x.id===rid);
+  if(!r) return;
+  const wantOn=e.target.checked;
+  if(wantOn){
+    const err=trySetStatus(r,'on');
+    if(err){
+      e.target.checked=false;
+      renderRecipeList();
+      openRecipeEdit(rid);
+      return;
+    }
+    renderRecipeList();
+    toast('已上架：'+r.name);
+    return;
+  }
+  if(r.status==='on'){
+    e.target.checked=true;
+    ask('下架菜谱','关闭后「'+r.name+'」不再出现在推荐和食谱库，历史记录仍可显示菜名。',()=>{
+      r.status='off'; r.updated='12-21'; selected.delete(r.id); renderRecipeList(); toast('已下架：'+r.name);
+    });
+    return;
+  }
+  if(r.status==='draft'){
+    e.target.checked=false;
+    toast('草稿未发布，请编辑后点「保存并上架」');
+  }
+};
+document.getElementById('batchOff').onclick=()=>{
+  const ids=[...selected].filter(id=>recipes.find(r=>r.id===id && r.status==='on'));
+  if(!ids.length){ toast('请先勾选要下架的上架菜谱'); return; }
+  ask('批量下架','将下架已勾选的 '+ids.length+' 道上架菜谱。下架后不进推荐和食谱库。',()=>{
+    ids.forEach(id=>{ const r=recipes.find(x=>x.id===id); if(r){ r.status='off'; r.updated='12-21'; } selected.delete(id); });
+    renderRecipeList(); toast('已批量下架 '+ids.length+' 道');
+  });
+};
+document.getElementById('saveDraft').onclick=()=>persist('draft', true);
+document.getElementById('publishBtn').onclick=()=>persist('on', true);
+document.getElementById('unpublishBtn').onclick=()=>{
+  const r=recipes.find(x=>x.id===editingId);
+  if(!r || r.status!=='on'){ toast('当前不是上架状态'); return; }
+  ask('下架菜谱','下架后这道菜不再出现在推荐和食谱库。',()=>persist('off', true));
+};
+document.getElementById('recipeTabs').onclick=e=>{
+  const t=e.target.closest('button[data-tab]');if(!t)return;
+  document.querySelectorAll('#recipeTabs button').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('#recipeEditView .tab-pane').forEach(p=>p.classList.toggle('on',p.dataset.tab===t.dataset.tab));
+};
+document.getElementById('ingInline').addEventListener('click',e=>{
+  if(e.target.matches('[data-del-ing]')) e.target.closest('.line').remove();
+});
+document.getElementById('addIngRow').onclick=()=>{
+  const d=readIngInline(); d.push(['','']); renderIngInline(d);
+};
+document.getElementById('stepInline').addEventListener('click',e=>{
+  if(e.target.matches('[data-del-step]')){ e.target.closest('.line').remove(); renumberSteps(); updateStepPreview(); }
+  if(e.target.matches('[data-bold-step]')) wrapBoldInTextarea(e.target.closest('.line').querySelector('.step-txt'));
+});
+document.getElementById('stepInline').addEventListener('input',e=>{
+  if(e.target.matches('.step-txt')) updateStepPreview();
+});
+document.getElementById('addStepRow').onclick=()=>{
+  renderStepInline([...readStepInline(),'']);
+};
+document.getElementById('confirmCancel').onclick=()=>{
+  document.getElementById('confirmMask').classList.remove('on'); confirmFn=null;
+};
+document.getElementById('confirmOk').onclick=()=>{
+  document.getElementById('confirmMask').classList.remove('on');
+  if(confirmFn) confirmFn();
+  confirmFn=null;
+};
+document.getElementById('confirmMask').onclick=e=>{
+  if(e.target.id==='confirmMask'){ document.getElementById('confirmMask').classList.remove('on'); confirmFn=null; }
+};
+function openPostEdit(id){
+  postEditingId=id||null;
+  let p=id?posts.find(x=>x.id===id):null;
+  if(!p){
+    p={id:'px'+Date.now(),emoji:'📄',kicker:'',title:'新帖子',sub:'',coverMode:'gradient',
+      coverGradient:document.getElementById('postCoverPreset').options[0].value,coverUrl:'',
+      meta:'食序编辑部 · 后台创作',md:'## 小节标题\n\n正文段落。',bannerEnabled:true,bannerSort:posts.length+1};
+    posts.push(p);
+    postEditingId=p.id;
+    document.getElementById('postEditTitle').textContent='新建帖子';
+  } else {
+    document.getElementById('postEditTitle').textContent='编辑 · '+p.title;
+  }
+  fillPostForm(p);
+  document.getElementById('postListView').classList.remove('on');
+  document.getElementById('postEditView').classList.add('on');
+  updatePostPreview();
+}
+function savePost(){
+  const data=readPostForm();
+  if(!data.title){ toast('请填写标题'); return; }
+  const p=posts.find(x=>x.id===postEditingId);
+  if(!p) return;
+  Object.assign(p,data);
+  document.getElementById('postEditView').classList.remove('on');
+  document.getElementById('postListView').classList.add('on');
+  renderPostBannerList();
+  toast('已保存：'+p.title);
+  postEditingId=null;
+}
+document.getElementById('postListView').onclick=e=>{
+  const ed=e.target.closest('[data-post-edit]');
+  if(ed) openPostEdit(ed.dataset.postEdit);
+};
+document.getElementById('postListView').onchange=e=>{
+  if(!e.target.matches('.post-banner-switch')) return;
+  const p=posts.find(x=>x.id===e.target.dataset.id);
+  if(!p) return;
+  if(e.target.checked){ p.bannerEnabled=true; renderPostBannerList(); return; }
+  e.target.checked=true;
+  ask('移出轮播','关闭后该帖不再出现在首页轮播（帖子仍可编辑）。',()=>{ p.bannerEnabled=false; renderPostBannerList(); });
+};
+document.getElementById('newPost').onclick=()=>openPostEdit(null);
+document.getElementById('backPostList').onclick=()=>{
+  document.getElementById('postEditView').classList.remove('on');
+  document.getElementById('postListView').classList.add('on');
+  renderPostBannerList();
+};
+document.getElementById('savePostBtn').onclick=savePost;
+document.getElementById('postCoverMode').onchange=()=>{ syncPostCoverModeUi(); updatePostPreview(); };
+['postMd','postColumn','postHead','postSub','postEmoji','postCoverPreset','postCoverUrl','postMeta'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('input',updatePostPreview);
+});
+</script>
+</body>
+</html>

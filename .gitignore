@@ -1,0 +1,75 @@
+# 食序 Mealody
+# 本机状态、密钥、依赖与构建产物不进入版本库。
+
+# ---------- 本机 / 部署工具状态 ----------
+# Netlify CLI 会写入 siteId 与本机绝对路径，换机器后无意义，也不应公开。
+.netlify/
+**/.netlify/
+
+# ---------- 密钥与环境 ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# ---------- 依赖与构建产物（后续工程阶段） ----------
+node_modules/
+dist/
+build/
+out/
+.cache/
+.temp/
+.tmp/
+coverage/
+*.tsbuildinfo
+
+# uni-app / 微信小程序
+unpackage/
+.tea/
+
+# Java / Spring Boot
+target/
+*.class
+*.jar
+*.war
+*.ear
+.gradle/
+.mvn/wrapper/maven-wrapper.jar
+
+# ---------- 日志 ----------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- 操作系统 ----------
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- 编辑器 / IDE ----------
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
+.project
+.classpath
+.settings/
+
+# ---------- 其他本机文件 ----------
+*.local
+.history/
+.cursor/

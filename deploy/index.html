@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食序 Mealody · 产品原型演示</title>
+<style>
+  :root{
+    --paper:#F7F2E9; --card:#FFFDF8; --ink:#2E2A24; --muted:#8A8178;
+    --line:#E7DFD2; --accent:#C25A3A; --accent-soft:#F5E3DB; --green:#6E7F5E;
+    --shadow:0 2px 10px rgba(46,42,36,.06), 0 12px 32px rgba(46,42,36,.05);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #FFF9F0 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, #EFE7DA 0%, transparent 55%), #EFE9DE;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink); display:flex; align-items:center; justify-content:center;
+    padding:32px 24px; gap:40px;
+  }
+
+  /* ---------- 左侧导航 ---------- */
+  .rail{width:176px;flex:none;align-self:flex-start;padding-top:26px}
+  .brand{font-size:12.5px;letter-spacing:.24em;color:var(--muted)}
+  .brand b{display:block;font-size:19px;letter-spacing:.02em;color:var(--ink);margin-top:6px}
+  .rail nav{margin-top:24px;display:flex;flex-direction:column;gap:5px}
+  .rail nav button{
+    all:unset;cursor:pointer;font-size:13.5px;color:var(--muted);
+    padding:9px 12px;border-radius:10px;display:flex;gap:9px;align-items:center;transition:.18s;
+  }
+  .rail nav button:hover{background:rgba(255,253,248,.7);color:var(--ink)}
+  .rail nav button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
+  .rail nav i{font-style:normal;font-size:11px;color:#B8AE9E}
+  .rail-label{font-size:10.5px;color:#B3A897;letter-spacing:.14em;margin:14px 0 2px 12px}
+  .tip{margin-top:26px;font-size:11.5px;line-height:1.75;color:#A79D8D}
+
+  /* ---------- 手机 ---------- */
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;background:var(--paper);border-radius:44px;
+    box-shadow:0 0 0 10px #1E1B18, 0 0 0 11px #3A352F, 0 40px 80px -20px rgba(30,27,24,.5);
+    overflow:hidden;
+  }
+  .statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12.5px;font-weight:600;position:relative;z-index:5}
+  .statusbar .dots{display:flex;gap:5px;align-items:center}
+  .statusbar .dots span{width:4px;height:4px;border-radius:50%;background:var(--ink);opacity:.55}
+  .notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:112px;height:26px;
+    background:#12100E;border-radius:14px;z-index:6}
+
+  .viewport{position:absolute;inset:44px 0 0 0;overflow:hidden}
+  .screen{
+    position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 20px 104px;
+    opacity:0;pointer-events:none;transform:translateX(14px);
+    transition:opacity .26s ease, transform .26s ease;scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+  .screen.active{opacity:1;pointer-events:auto;transform:none}
+
+  /* ---------- 首页 ---------- */
+  .hero{padding:4px 0 16px}
+  .date{font-size:12.5px;color:var(--muted);letter-spacing:.06em}
+  .greet{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0;line-height:1.25}
+  .greet em{font-style:normal;color:var(--accent)}
+  .meta-strip{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:12.5px;color:var(--muted)}
+  .meta-strip b{color:var(--ink);font-weight:650}
+  .meta-strip .dot{color:#CFC5B4}
+  .edit-btn{
+    all:unset;cursor:pointer;margin-left:auto;font-size:11.5px;color:var(--accent);
+    padding:5px 11px;border-radius:999px;background:var(--accent-soft);transition:.18s;
+  }
+  .edit-btn:hover{background:#EFD6CB}
+
+  .table{
+    background:var(--card);border-radius:22px;padding:8px 8px 6px;box-shadow:var(--shadow);
+    margin-top:6px;position:relative;overflow:hidden;
+  }
+  .table::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 60% at 50% 0%, #FBF4E7 0%, transparent 60%);
+  }
+  .table-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 12px 9px;position:relative;
+  }
+  .th-title{font-size:13px;font-weight:700;letter-spacing:.02em}
+  .th-sub{font-size:11px;color:#A79D8D}
+  .dishes{list-style:none;margin:0;padding:0;position:relative}
+  .dish{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:14px;transition:background .18s}
+  .dish:hover{background:#FBF6EC}
+  .dish+.dish{border-top:1px solid #F4EEE2}
+  .dish-emoji{
+    width:44px;height:44px;flex:none;border-radius:13px;display:flex;align-items:center;
+    justify-content:center;font-size:22px;background:#F3EDE1;
+  }
+  .tone-wheat{background:#F5EDDD}.tone-green{background:#EAF0E5}.tone-red{background:#F7E5DE}
+  .tone-blue{background:#E7EEF1}.tone-yellow{background:#F8F0D9}.tone-brown{background:#F0E7DC}
+
+  .dish-main{flex:1;min-width:0;cursor:pointer}
+  .dish-line{display:flex;align-items:center;gap:7px}
+  .dish-line h3{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cuisine{
+    flex:none;font-size:10px;padding:2px 6px;border-radius:5px;
+    background:#EEF1E9;color:#6E7F5E;font-weight:600;letter-spacing:.02em;
+  }
+  .dish-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .swap{
+    all:unset;cursor:pointer;flex:none;font-size:11.5px;color:#9A9080;
+    padding:6px 11px;border-radius:9px;background:#F3EDE1;transition:.18s;
+  }
+  .swap:hover{background:var(--accent-soft);color:var(--accent)}
+
+  .add-dish{
+    all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;padding:12px 0 13px;font-size:13px;color:var(--accent);font-weight:600;
+    border-top:1px dashed #EADFCE;position:relative;
+  }
+  .add-dish:hover{background:#FCF7EE}
+  .add-dish i{font-style:normal;font-size:15px;line-height:1}
+
+  .cta-wrap{margin-top:18px}
+  .btn-primary{
+    all:unset;cursor:pointer;text-align:center;display:block;width:100%;
+    font-size:15px;font-weight:650;padding:15px 0;border-radius:16px;
+    background:var(--accent);color:#fff;box-shadow:0 10px 24px rgba(194,90,58,.28);transition:.2s;
+  }
+  .btn-primary:hover{background:#B04E30}
+  .btn-primary.done{background:#EAF0E6;color:var(--green);box-shadow:none}
+  .footnote{text-align:center;font-size:11.5px;color:#B3A897;padding:16px 0 4px;letter-spacing:.03em}
+
+  /* ---------- 首页两层：推荐卡 + 日期卡片 ---------- */
+  .rec-card{
+    background:var(--card);border-radius:22px;padding:8px 8px 8px;box-shadow:var(--shadow);
+    margin-top:6px;position:relative;overflow:hidden;
+  }
+  .rec-card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 60% at 50% 0%, #FBF4E7 0%, transparent 60%);
+  }
+  .rec-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px;position:relative}
+  .rec-body{position:relative;max-height:640px;opacity:1;overflow:hidden;transition:max-height .34s ease, opacity .2s ease}
+  .rec-card .rec-confirm{position:relative;width:100%;margin-top:10px;transition:max-height .34s ease, opacity .2s ease, padding .3s ease, margin .3s ease}
+  .rec-card.collapsed{padding-bottom:6px}
+  .rec-card.collapsed .rec-body{max-height:0;opacity:0;pointer-events:none}
+  .rec-card.collapsed .rec-confirm{max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-top:0;pointer-events:none}
+  .rec-card.collapsed .th-sub{display:none}
+  .rec-card.collapsed .rec-head{padding-bottom:11px}
+  .rec-card.collapsed .th-title::after{content:" · 已选好";color:var(--green);font-weight:600;font-size:11px}
+  .re-edit{
+    all:unset;cursor:pointer;font-size:11px;color:var(--accent);padding:4px 10px;border-radius:999px;
+    background:var(--accent-soft);display:none;
+  }
+  .rec-card.collapsed .re-edit:not([hidden]){display:inline-block}
+  .re-edit.plus{padding:0;width:26px;height:26px;border-radius:50%;font-size:16px;line-height:1;align-items:center;justify-content:center}
+  .rec-card.collapsed .re-edit.plus:not([hidden]){display:inline-flex}
+
+  /* ---------- 首页运营位：轮播图 + 公告栏 ---------- */
+  .carousel-wrap{position:sticky;top:0;z-index:8;background:var(--paper);padding:8px 0 8px;margin-top:-8px}
+  .carousel{position:relative;margin:0;border-radius:18px;overflow:hidden;height:96px;box-shadow:var(--shadow);background:#3B2E26;cursor:pointer}
+  .carousel-slide{
+    position:absolute;inset:0;padding:14px 16px;display:flex;align-items:center;gap:12px;
+    color:#FFF9F0;opacity:0;transform:translateX(14px);transition:opacity .35s, transform .35s;pointer-events:none;
+  }
+  .carousel-slide.on{opacity:1;transform:none;pointer-events:auto}
+  .carousel-slide .c-emoji{
+    font-size:28px;width:46px;height:46px;border-radius:14px;background:rgba(255,253,248,.16);
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .carousel-slide .c-main{display:flex;flex-direction:column;min-width:0}
+  .carousel-slide .c-k{font-size:9.5px;letter-spacing:.14em;opacity:.78}
+  .carousel-slide .c-title{font-size:15px;font-weight:700;margin:3px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .carousel-slide .c-sub{font-size:11px;opacity:.86;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .carousel-dots{position:absolute;right:12px;bottom:9px;display:flex;gap:4px}
+  .carousel-dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,253,248,.4);transition:.2s}
+  .carousel-dots i.on{background:#FFF9F0;width:12px;border-radius:99px}
+  .notice-bar{
+    all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;
+    padding:9px 12px;border-radius:12px;background:#F1EADD;cursor:pointer;margin-bottom:12px;
+    font-size:11.5px;color:#6F6659;transition:background .16s;
+  }
+  .notice-bar:hover{background:var(--accent-soft)}
+  .notice-bar .notice-ico{font-size:13px;flex:none}
+  .notice-bar .notice-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notice-bar .notice-more{font-size:10.5px;color:#A79D8D;flex:none}
+  .notice-list{max-height:320px;overflow-y:auto;margin-bottom:14px}
+  .notice-item{padding:12px 0;border-bottom:1px solid #F5EFE4}
+  .notice-item:last-child{border-bottom:none}
+  .notice-item .ni-top{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  .notice-item .ni-pin{font-size:9.5px;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;font-weight:700}
+  .notice-item .ni-date{font-size:10.5px;color:#B3A897;margin-left:auto}
+  .notice-item b{font-size:13.5px;display:block;margin-bottom:4px}
+  .notice-item p{margin:0;font-size:12px;color:#7A7264;line-height:1.65}
+
+  .meals{margin-top:22px}
+  .meals-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;padding:0 2px}
+  .meals-head h3{font-size:14px;margin:0;letter-spacing:-.01em}
+  .meals-head span{font-size:11px;color:#A79D8D}
+  .meals-empty{font-size:12px;color:#B3A897;text-align:center;padding:18px 0;margin:0}
+  .meal-card{
+    display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;
+    padding:12px 14px;box-shadow:var(--shadow);margin-bottom:10px;cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .meal-card:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(46,42,36,.09), 0 14px 34px rgba(46,42,36,.07)}
+  .meal-date{flex:none;width:46px;text-align:center;border-right:1px solid var(--line);padding-right:10px}
+  .meal-date b{display:block;font-size:20px;line-height:1.05;letter-spacing:-.02em}
+  .meal-date span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+  .meal-main{flex:1;min-width:0}
+  .meal-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650}
+  .meal-title em{font-style:normal;font-size:10px;padding:1px 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .meal-dishes{font-size:11.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meal-meta{font-size:10.5px;color:#B3A897;margin-top:4px}
+  .meal-card .arrow{font-size:16px;color:#C9BFAD;flex:none}
+  .meal-ops{display:flex;gap:7px;margin-top:8px}
+  .op-btn{
+    all:unset;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:999px;
+    background:#F3EDE1;color:#7A7264;font-weight:600;transition:.16s;
+  }
+  .op-btn:hover{background:var(--accent-soft);color:var(--accent)}
+  .op-btn.cancel{color:#A79D8D}
+  .op-btn.cancel:hover{background:#F6E0D9;color:#B24A2E}
+
+  /* ---------- 食谱库 ---------- */
+  .page-head{padding:2px 0 12px;position:sticky;top:0;background:linear-gradient(var(--paper) 86%,rgba(247,242,233,0));z-index:3}
+  .page-head h2{font-size:23px;font-weight:700;margin:0 0 13px;letter-spacing:-.01em}
+  .search{
+    display:flex;align-items:center;gap:9px;background:var(--card);border-radius:13px;
+    padding:11px 14px;font-size:13px;color:#B3A897;box-shadow:var(--shadow);margin-bottom:11px;
+  }
+  .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{
+    all:unset;cursor:pointer;flex:none;font-size:12.5px;padding:7px 13px;border-radius:999px;
+    background:var(--card);color:#8A8178;box-shadow:var(--shadow);transition:.18s;
+  }
+  .chips button:hover{color:var(--ink)}
+  .chips button.on{background:var(--ink);color:#FFF9F0}
+  .chips.sub{margin-top:8px}
+  .chips.sub button{font-size:11.5px;padding:5px 11px;box-shadow:none;background:#F1EBDF}
+  .chips.sub button.on{background:var(--accent);color:#fff}
+  .chips-label{font-size:10.5px;color:#B3A897;letter-spacing:.1em;margin:10px 0 6px;padding-left:2px}
+
+  .list{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+  .row{
+    display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;
+    padding:12px;box-shadow:var(--shadow);cursor:pointer;
+    transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s;
+  }
+  .row:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,42,36,.10)}
+  .row .dish-emoji{width:46px;height:46px;font-size:22px;border-radius:13px}
+  .row-main{flex:1;min-width:0}
+  .row-main .dish-line h3{font-size:14.5px}
+  .row-main p{font-size:11.5px;color:var(--muted);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arrow{color:#CFC5B4;font-size:15px;flex:none}
+  .row.picked{outline:1.6px solid var(--accent);outline-offset:-1px}
+  .pick-dot{
+    width:22px;height:22px;flex:none;border-radius:50%;border:1.6px solid #D9CEBC;
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;
+  }
+  .pick-dot.on{background:var(--accent);border-color:var(--accent)}
+  .pick-toggle{
+    all:unset;cursor:pointer;font-size:11.5px;color:var(--accent);font-weight:600;
+    padding:6px 11px;border-radius:999px;background:var(--accent-soft);flex:none;margin-left:auto;
+  }
+  .head-row{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+  .head-row h2{margin:0}
+  .pick-bar{
+    position:absolute;left:0;right:0;bottom:76px;z-index:9;display:none;
+    background:rgba(255,253,248,.96);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);padding:12px 18px 14px;
+    box-shadow:0 -8px 24px rgba(46,42,36,.08);
+  }
+  .pick-bar.on{display:block}
+  .pick-line{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+  .pick-line b{font-size:13px}
+  .pick-line span{font-size:11.5px;color:#A79D8D}
+  .pick-line button{
+    all:unset;cursor:pointer;margin-left:auto;font-size:11.5px;color:#9A9080;
+  }
+  .pick-actions{display:flex;gap:9px}
+  .pick-actions button{
+    all:unset;cursor:pointer;flex:1;text-align:center;font-size:13px;font-weight:650;
+    padding:12px 0;border-radius:13px;transition:.18s;
+  }
+  .pick-actions .ghost{background:#F3EDE1;color:var(--ink)}
+  .pick-actions .solid{background:var(--accent);color:#fff}
+  .pick-actions button[disabled]{opacity:.4;pointer-events:none}
+
+  /* ---------- 我的 ---------- */
+  /* ---------- 今天这桌 · 食材与做法 ---------- */
+  .sub-head{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+  .back-btn{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--ink);flex:none}
+  .sub-head h2{font-size:19px;margin:0}
+  .sub-head .th-sub{margin-left:auto}
+  .seg{display:flex;gap:8px;margin-bottom:16px}
+  .seg button{all:unset;cursor:pointer;font-size:12.5px;padding:8px 15px;border-radius:999px;background:#F1EADD;color:#7A7264;font-weight:600}
+  .seg button.on{background:var(--ink);color:#fff}
+  .progress-row{display:flex;align-items:center;gap:8px;margin:0 2px 12px}
+  .progress-row b{font-size:13px}
+  .progress-row span{font-size:11.5px;color:#A79D8D}
+  .copy-btn{all:unset;cursor:pointer;margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;
+    font-size:11.5px;font-weight:650;color:var(--accent);background:var(--accent-soft);
+    padding:6px 11px;border-radius:999px;transition:.15s}
+  .copy-btn:hover{background:#EBD8C8}
+  .copy-btn:disabled{opacity:.45;cursor:default}
+  .copy-btn::before{content:"⧉";font-size:12px;line-height:1}
+  .ing-group{margin-bottom:14px}
+  .ing-group h4{font-size:11.5px;color:#9A9080;margin:0 0 8px;font-weight:600;letter-spacing:.04em;padding-left:4px}
+  .ing-card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .ing-item{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .ing-item:last-child{border-bottom:none}
+  .ing-item .cb{width:20px;height:20px;border-radius:50%;border:1.6px solid #D9CEBC;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+  .ing-item.done .cb{background:var(--accent);border-color:var(--accent)}
+  .ing-item .nm{font-size:13.5px;flex:1}
+  .ing-item.done .nm{color:#B3A897;text-decoration:line-through}
+  .ing-item .qty{font-size:12px;color:#8C8374}
+  .add-manual{display:flex;gap:8px;margin:4px 0 16px}
+  .add-manual input{flex:1;min-width:0;border:none;outline:none;background:var(--card);border-radius:12px;padding:11px 13px;font-size:13px;color:var(--ink);box-shadow:var(--shadow)}
+  .add-manual button{all:unset;cursor:pointer;padding:0 16px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:650;display:flex;align-items:center}
+  .steps-dish{margin-bottom:13px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s ease, box-shadow .15s ease}
+  .steps-dish:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(46,42,36,.10)}
+  .steps-dish h4{font-size:14.5px;margin:0 0 2px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  .steps-dish .meta{font-size:11.5px;color:#A79D8D;margin-bottom:10px}
+  .step{display:flex;gap:10px;font-size:12.5px;color:#514A40;line-height:1.65;margin-bottom:8px}
+  .step:last-child{margin-bottom:0}
+  .step i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .link-btn{all:unset;cursor:pointer;display:block;margin:10px auto 0;font-size:11.5px;color:#9A9080;text-align:center;text-decoration:underline}
+  .link-btn[hidden]{display:none}
+  .me-head{display:flex;align-items:center;gap:14px;padding:10px 0 20px}
+  .avatar{width:56px;height:56px;border-radius:20px;background:#EFE7D8;display:flex;align-items:center;justify-content:center;font-size:26px}
+  .me-head h2{font-size:19px;margin:0 0 4px;font-weight:700}
+  .me-head p{font-size:12px;color:var(--muted);margin:0}
+  .login-btn{
+    all:unset;cursor:pointer;margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);
+    padding:7px 13px;border-radius:999px;background:var(--accent-soft);
+  }
+  .group{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+  .group-title{font-size:10.5px;letter-spacing:.14em;color:#B3A897;padding:0 4px;margin:0 0 7px}
+  .cell{display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid #F5EFE4;cursor:pointer;transition:background .15s}
+  .cell:hover{background:#FBF6EC}
+  .cell:last-child{border-bottom:0}
+  .cell .ico{width:30px;height:30px;border-radius:9px;background:#F3EDE1;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+  .cell .txt{flex:1;font-size:13.5px}
+  .cell .val{font-size:12.5px;color:var(--muted)}
+  .cell .chev{color:#CFC5B4;font-size:14px}
+  .ver{text-align:center;font-size:11px;color:#C4BAA9;padding:6px 0 10px}
+
+  /* ---------- 二级页：推荐设置 / 菜系设置 / 收藏 / 吃过的菜 ---------- */
+  .sub-screen{padding-bottom:44px}
+  .pref-block{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:4px 15px;margin-bottom:12px}
+  .pref-block .stepper-row{border-bottom:1px solid #F5EFE4}
+  .pref-block .stepper-row:last-child{border-bottom:none}
+  .pref-block .cell{padding:14px 0}
+  .chips.wrap{flex-wrap:wrap;overflow:visible;padding:0;gap:8px}
+  .chips.wrap button{box-shadow:none;background:#F1EBDF}
+  .chips.wrap button.on{background:var(--accent);color:#fff}
+  .pref-hint{font-size:11.5px;color:#A79D8D;line-height:1.65;margin:2px 2px 16px}
+  .pref-note{font-size:12px;color:#9A9080;line-height:1.75;margin:2px 2px 14px}
+  .sub-empty{color:#B3A897;font-size:13px;text-align:center;padding:44px 0;line-height:1.9}
+  .sub-empty span{font-size:11.5px}
+  .add-col{display:flex;flex-direction:column}
+  .sync-card{display:flex;align-items:center;gap:12px;padding:18px 16px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin-bottom:14px}
+  .sync-ico{width:40px;height:40px;border-radius:12px;background:#EFE7D8;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+  .sync-main b{display:block;font-size:14px}
+  .sync-main span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:absolute;left:50%;bottom:96px;transform:translate(-50%,8px);z-index:30;
+    background:rgba(46,42,36,.93);color:#FFF9F0;font-size:12px;padding:9px 15px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;white-space:nowrap;max-width:86%;
+    text-align:center;overflow:hidden;text-overflow:ellipsis;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 详情 ---------- */
+  .detail-cover{margin:0 -20px;height:224px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative}
+  .detail-hero{line-height:1;user-select:none;filter:drop-shadow(0 6px 18px rgba(46,42,36,.12))}
+  .cover-red{background:linear-gradient(160deg,#F8E4DC,#F1D3C6)}
+  .cover-green{background:linear-gradient(160deg,#EBF1E6,#DDE7D6)}
+  .cover-yellow{background:linear-gradient(160deg,#F9F1DC,#F1E5C6)}
+  .cover-brown{background:linear-gradient(160deg,#F2E9DE,#E8DACB)}
+  .cover-blue{background:linear-gradient(160deg,#E8F0F3,#D9E5EA)}
+  .back{
+    all:unset;cursor:pointer;position:absolute;top:14px;left:20px;width:36px;height:36px;border-radius:50%;
+    background:rgba(255,253,248,.86);backdrop-filter:blur(8px);display:flex;align-items:center;
+    justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(46,42,36,.10);
+  }
+  .detail-body{background:var(--paper);border-radius:26px 26px 0 0;margin:-26px -20px 0;padding:22px 20px 110px;position:relative}
+  .detail-body h2{font-size:24px;font-weight:700;margin:0 0 8px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+  .detail-desc{font-size:13.5px;line-height:1.65;color:#6F6659;margin:0 0 12px}
+  .meta-row{display:flex;gap:16px;font-size:12.5px;color:var(--muted);padding:12px 0;margin:12px 0 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .meta-row b{color:var(--ink);font-weight:640}
+  .sec-h{font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#9A9080;margin:20px 0 10px}
+  .ing{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .ing div{display:flex;justify-content:space-between;padding:11px 14px;font-size:13px;border-bottom:1px solid #F5EFE4}
+  .ing div:last-child{border-bottom:0}
+  .ing i{font-style:normal;color:var(--muted)}
+  .steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding:0 0 16px 34px;font-size:13.5px;line-height:1.65;color:#4A443B}
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .steps li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--line)}
+  .tip-box{background:#F3EDE1;border-radius:13px;padding:13px 15px;font-size:12.5px;line-height:1.7;color:#7A7062}
+  .detail-cta{position:absolute;left:0;right:0;bottom:0;z-index:7;display:none;
+    padding:16px 20px 34px;background:linear-gradient(rgba(247,242,233,0),var(--paper) 42%)}
+  .detail-cta.on{display:block}
+
+  /* ---------- tabbar ---------- */
+  .tabbar{
+    position:absolute;left:0;right:0;bottom:0;height:76px;z-index:8;
+    background:rgba(255,253,248,.92);backdrop-filter:blur(14px) saturate(1.2);
+    border-top:1px solid rgba(231,223,210,.9);display:flex;align-items:flex-start;padding-top:9px;
+    transition:transform .26s ease, opacity .26s ease;
+  }
+  .tabbar.hide{transform:translateY(100%);opacity:0}
+  .tab{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:#B3A897;transition:.18s}
+  .tab.on{color:var(--accent);font-weight:600}
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .home-ind{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:4.5px;border-radius:99px;background:#241F1A;opacity:.75}
+
+  /* ---------- 人数设置 sheet ---------- */
+  .mask{
+    position:absolute;inset:0;z-index:20;background:rgba(36,31,26,.34);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;transition:opacity .24s;
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;
+    padding:22px 22px 30px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.3,1);
+    box-shadow:0 -10px 40px rgba(46,42,36,.16);
+  }
+  .mask.on .sheet{transform:none}
+  .sheet h3{font-size:18px;margin:0 0 6px;font-weight:700}
+  .sheet .sub{font-size:12.5px;color:var(--muted);margin:0 0 20px;line-height:1.6}
+  .stepper-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 0;border-bottom:1px solid #F5EFE4;
+  }
+  .stepper-row .lab{font-size:14px;font-weight:600}
+  .stepper-row .lab span{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:3px}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{
+    all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;background:#F3EDE1;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink);transition:.15s;
+  }
+  .stepper button:hover{background:var(--accent-soft);color:var(--accent)}
+  .stepper .num{font-size:17px;font-weight:700;min-width:22px;text-align:center}
+  .sheet .hint{font-size:11.5px;color:#A79D8D;margin:14px 0 18px;line-height:1.6}
+  .sheet .btn-primary{background:var(--ink);box-shadow:0 8px 20px rgba(46,42,36,.24)}
+  .slot-options{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+  .slot-opt{
+    all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:14px;
+    padding:13px 16px;border-radius:16px;background:#F3EDE1;transition:.18s;
+  }
+  .slot-opt:hover{background:var(--accent-soft);transform:translateY(-1px)}
+  .slot-opt .slot-emoji{
+    font-size:23px;width:40px;height:40px;border-radius:12px;background:var(--card);
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .slot-opt .slot-main{display:flex;flex-direction:column;gap:3px}
+  .slot-opt .slot-main b{font-size:15px;color:var(--ink)}
+  .slot-opt .slot-main span{font-size:11.5px;color:var(--muted)}
+  .slot-opt.taken{opacity:.45;cursor:not-allowed;pointer-events:none}
+  .slot-opt.taken .slot-main span{color:var(--accent)}
+  .sheet .slot-cancel{
+    all:unset;cursor:pointer;display:block;text-align:center;width:100%;
+    padding:14px 0 0;font-size:12.5px;color:var(--muted);
+  }
+  /* ---------- 首次进入：推荐设置引导弹窗 ---------- */
+  .onboard-sheet{max-height:92%;overflow-y:auto;padding:18px 22px 14px}
+  .onboard-sheet h3{margin-bottom:4px}
+  .onboard-sheet .sub{margin-bottom:10px}
+  .onboard-sheet .ob-title{font-size:12px;font-weight:700;letter-spacing:.06em;color:#9A9080;margin:13px 0 8px}
+  .onboard-sheet .stepper-row{padding:8px 0}
+  .onboard-sheet .pref-hint{margin:8px 0 0}
+  .onboard-sheet .chips.wrap{margin-bottom:2px;gap:6px}
+  .onboard-sheet .chips button{padding:6px 11px;font-size:11.5px}
+  .onboard-sheet .btn-primary{
+    margin-top:14px;background:var(--accent);box-shadow:0 8px 20px rgba(194,90,58,.28);
+    position:sticky;bottom:40px;z-index:2;
+  }
+  .onboard-sheet .slot-cancel{padding:12px 0 2px;position:sticky;bottom:0;z-index:2;background:var(--card)}
+
+  /* ---------- 命名弹框（居中，替代底部抽屉） ---------- */
+  .dialog-mask{
+    position:absolute;inset:0;z-index:30;background:rgba(36,31,26,.42);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .dialog-mask.on{opacity:1;pointer-events:auto}
+  .dialog{
+    width:100%;max-width:320px;background:var(--card);border-radius:22px;padding:20px 20px 18px;
+    box-shadow:0 24px 70px rgba(30,27,24,.38);transform:scale(.94) translateY(8px);
+    transition:transform .24s cubic-bezier(.2,.8,.3,1);
+  }
+  .dialog-mask.on .dialog{transform:none}
+  .dialog h3{font-size:17px;margin:0 0 6px;font-weight:700}
+  .dialog .sub{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 14px}
+  .name-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .name-chips button{
+    all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;background:#F3EDE1;
+    color:#5C5449;font-size:12.5px;transition:.16s;
+  }
+  .name-chips button:hover{background:var(--accent-soft);color:var(--accent)}
+  .name-chips button.on{background:var(--accent);color:#fff;font-weight:600}
+  .name-input{
+    width:100%;box-sizing:border-box;border:1px solid #E9DFCE;background:#FBF7EF;border-radius:12px;
+    padding:11px 12px;font-size:13px;color:var(--ink);outline:none;font-family:inherit;
+  }
+  .name-input:focus{border-color:var(--accent);background:#fff}
+  .name-input::placeholder{color:#B8AE9E}
+  .name-tip{font-size:11px;color:#B3A897;margin:7px 0 14px}
+  .dialog-actions{display:flex;gap:10px}
+  .dialog-actions button{
+    all:unset;cursor:pointer;flex:1;box-sizing:border-box;text-align:center;border-radius:12px;
+    padding:12px 0;font-size:13.5px;font-weight:600;font-family:inherit;transition:.16s;
+  }
+  .dialog-actions .ghost{background:#F3EDE1;color:#6B6357}
+  .dialog-actions .ghost:hover{background:#EAE2D3}
+  .dialog-actions .solid{background:var(--accent);color:#fff;box-shadow:0 8px 20px rgba(194,90,58,.25)}
+  .dialog-actions .solid:hover{background:#B04E30}
+  .meal-name{font-weight:700;color:var(--ink)}
+
+  /* ---------- 帖子页（后台创作的宣传内容） ---------- */
+  .post-head{display:flex;align-items:center;gap:10px;padding:12px 0 10px;position:sticky;top:0;z-index:6;background:var(--paper)}
+  .post-head .post-head-title{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+  .post-cover{border-radius:20px;padding:20px 18px 18px;color:#FFF9F0;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .post-cover .post-emoji{font-size:34px;display:block;line-height:1;margin-bottom:14px}
+  .post-cover .post-kicker{font-size:10px;letter-spacing:.16em;opacity:.82}
+  .post-cover .post-title{font-size:22px;line-height:1.3;margin:7px 0 6px;font-weight:700}
+  .post-cover .post-sub{font-size:12px;opacity:.88;line-height:1.6}
+  .post-cover .post-meta{font-size:10.5px;opacity:.7;margin-top:14px}
+  .post-body{padding:16px 2px 8px}
+  .post-body .post-lead{font-size:14px;line-height:1.85;color:var(--ink);font-weight:600;margin:0 0 14px}
+  .post-body h4{font-size:15px;margin:18px 0 8px;font-weight:700}
+  .post-body p{font-size:13px;line-height:1.9;color:#4A4339;margin:0 0 12px}
+  .post-step{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.75;color:#4A4339;padding:7px 0}
+  .post-step+.post-step{border-top:1px solid #F1E9DB}
+  .post-step i{
+    flex:none;font-style:normal;width:19px;height:19px;border-radius:50%;background:var(--accent-soft);
+    color:var(--accent);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px;
+  }
+  .post-dishes{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}
+  .post-dish{display:flex;align-items:center;gap:11px;background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);cursor:pointer;transition:.16s}
+  .post-dish:hover{transform:translateY(-1px)}
+  .post-dish .pe{font-size:20px;width:38px;height:38px;border-radius:11px;background:#F3EDE1;display:flex;align-items:center;justify-content:center;flex:none}
+  .post-dish b{font-size:13px}
+  .post-dish span{font-size:11px;color:var(--muted)}
+  .post-note{font-size:11px;color:#B3A897;text-align:center;margin:18px 0 6px}
+
+  /* ---------- 说明面板 ---------- */
+  .notes{
+    width:330px;flex:none;align-self:stretch;max-height:812px;
+    background:rgba(255,253,248,.82);backdrop-filter:blur(16px);
+    border-radius:20px;border:1px solid rgba(231,223,210,.9);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden;transition:opacity .25s, transform .25s;
+  }
+  .notes.hide{opacity:0;transform:translateX(18px);pointer-events:none;width:0;margin:0;border:0}
+  .notes-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;
+    border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;letter-spacing:.1em;color:#9A9080;flex:none}
+  .notes-head button{all:unset;cursor:pointer;font-size:11px;color:#B3A897;padding:4px 8px;border-radius:7px}
+  .notes-head button:hover{background:#F3EDE1;color:var(--ink)}
+  .notes-body{padding:16px 18px 26px;overflow-y:auto;font-size:12.5px;line-height:1.72;color:#5C5449}
+  .notes-body h4{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 8px}
+  .notes-body p{margin:0 0 11px}
+  .notes-body ul{margin:0 0 14px;padding-left:0;list-style:none}
+  .notes-body li{position:relative;padding-left:22px;margin-bottom:9px}
+  .notes-body li > b:first-child{
+    position:absolute;left:0;top:2px;width:15px;height:15px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;line-height:1;
+  }
+  .notes-body .k{color:var(--accent);font-weight:600}
+  .notes-body .sub{color:#9A9080;font-size:11.5px}
+
+  .show-notes{
+    all:unset;cursor:pointer;position:fixed;right:26px;bottom:26px;z-index:30;
+    background:var(--ink);color:#FFF9F0;font-size:12.5px;padding:11px 17px;border-radius:999px;
+    box-shadow:0 10px 28px rgba(46,42,36,.28);display:none;
+  }
+  .show-notes.on{display:block}
+
+  @media (max-width:1100px){
+    body{flex-direction:column;gap:24px;align-items:center}
+    .rail{width:375px;align-self:auto;padding-top:0;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .rail nav{flex-direction:row;margin-top:0;flex-wrap:wrap}
+    .tip{display:none}
+    .notes{width:375px;max-height:none}
+  }
+
+  /* 公网部署：仅手机画板，隐藏评审用导航与说明（本地原型保留） */
+  body.public-deploy{
+    padding:0;gap:0;margin:0;min-height:100vh;min-height:100dvh;
+    background:var(--paper);display:flex;align-items:stretch;justify-content:center;
+  }
+  body.public-deploy .rail,
+  body.public-deploy .notes,
+  body.public-deploy .show-notes,
+  body.public-deploy .tip{display:none!important}
+  body.public-deploy .phone{
+    width:100%;max-width:100%;height:100vh;height:100dvh;
+    border-radius:0;box-shadow:none;margin:0;
+  }
+  body.public-deploy .statusbar{padding-top:env(safe-area-inset-top,0)}
+  body.public-deploy .viewport{bottom:env(safe-area-inset-bottom,0)}
+  @media (min-width:431px){
+    body.public-deploy{align-items:center;background:#EFE9DE}
+    body.public-deploy .phone{max-width:430px;height:min(812px,100dvh);border-radius:44px;box-shadow:0 0 0 10px #1E1B18,0 0 0 11px #3A352F,0 40px 80px -20px rgba(30,27,24,.35)}
+  }
+</style>
+</head>
+<body class="public-deploy">
+
+<div class="rail">
+  <div class="brand">MEALODY<b>食序</b></div>
+  <nav>
+    <button class="on" data-go="today"><i>01</i> 今天吃什么</button>
+    <button data-go="recipes"><i>02</i> 食谱库</button>
+    <button data-go="me"><i>03</i> 我的</button>
+    <button data-go="detail"><i>04</i> 菜谱详情</button>
+    <button data-go="list"><i>05</i> 这桌清单</button>
+    <button data-go="post"><i>06</i> 帖子页</button>
+    <div class="rail-label">二级页（从「我的」进入）</div>
+    <button data-go="prefs"><i>07</i> 推荐设置</button>
+    <button data-go="sync"><i>08</i> 同步状态</button>
+    <button data-go="about"><i>09</i> 关于食序</button>
+    <div class="rail-label">首页运营位 / 首次进入</div>
+    <button data-go="onboard"><i>10</i> 首次设置引导</button>
+    <button data-go="notice"><i>11</i> 公告栏</button>
+  </nav>
+  <p class="tip">点「换」可以换掉一道菜；<br>点「选好了」给这桌起名字；<br>卡片上可「调整 / 取消」，调整只换菜、名字不变。<br>轮播图点开是帖子页（后台创作）。</p>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar"><span>9:41</span><span class="dots"><span></span><span></span><span></span><span></span></span></div>
+
+  <div class="viewport">
+
+    <!-- ========== 01 今天吃什么 ========== -->
+    <section class="screen active" data-screen="today">
+      <div class="hero">
+        <div class="date" id="todayDate">12 月 19 日 · 周六</div>
+        <h1 class="greet">今天吃<em>这几道</em></h1>
+        <div class="meta-strip">
+          <span><b id="peopleNum">3</b> 人</span><span class="dot">·</span>
+          <span><b id="dishNum">4</b> 道菜</span>
+          <button class="edit-btn" id="openSheet">调整</button>
+        </div>
+      </div>
+
+      <!-- 首页运营位：轮播图 + 公告栏（内容与跳转由后台配置） -->
+      <div class="carousel-wrap" id="carouselWrap">
+        <div class="carousel" id="carousel">
+          <div id="carouselTrack"></div>
+          <div class="carousel-dots" id="carouselDots"></div>
+        </div>
+      </div>
+      <button class="notice-bar" id="noticeBar">
+        <span class="notice-ico">📣</span>
+        <span class="notice-text" id="noticeText"></span>
+        <span class="notice-more">全部 ›</span>
+      </button>
+
+      <!-- 第一层：今日推荐卡；点「选好了」后向上收缩 -->
+      <div class="rec-card" id="recCard">
+        <div class="rec-head">
+          <span class="th-title">今日推荐</span>
+          <span class="th-sub" id="compose">1 荤 2 素 1 汤</span>
+          <button class="re-edit plus" id="newTable" hidden title="再做一桌" aria-label="再做一桌">+</button>
+        </div>
+        <div class="rec-body">
+          <ul class="dishes" id="dishList"></ul>
+          <button class="add-dish" id="addDish"><i>+</i> 再加一道</button>
+        </div>
+        <button class="btn-primary rec-confirm" id="confirmBtn">选好了</button>
+      </div>
+
+      <!-- 第二层：按日期的这桌卡片；今天在最上，历史按日期降序，最多一个月 -->
+      <div class="meals" id="mealsLayer">
+        <div class="meals-head">
+          <h3>最近的这桌</h3>
+          <span>按日期 · 最多显示一个月</span>
+        </div>
+        <div id="mealList"></div>
+      </div>
+    </section>
+
+    <!-- ========== 02 食谱库 ========== -->
+    <section class="screen" data-screen="recipes">
+      <div class="page-head">
+        <div class="head-row">
+          <h2>食谱库</h2>
+          <button class="pick-toggle" id="pickToggle">配一桌</button>
+        </div>
+        <div class="search">搜菜名、食材，比如「辣椒」</div>
+        <div class="chips-label">菜系</div>
+        <div class="chips" id="cuisineChips">
+          <button class="on" data-cuisine="全部">全部</button>
+          <button data-cuisine="湘">湘菜</button>
+          <button data-cuisine="川">川菜</button>
+          <button data-cuisine="粤">粤菜</button>
+          <button data-cuisine="鲁">鲁菜</button>
+          <button data-cuisine="苏">苏菜</button>
+          <button data-cuisine="浙">浙菜</button>
+          <button data-cuisine="闽">闽菜</button>
+          <button data-cuisine="徽">徽菜</button>
+        </div>
+        <div class="chips-label">类型</div>
+        <div class="chips sub" id="typeChips">
+          <button class="on" data-type="全部">全部</button>
+          <button data-type="荤菜">荤菜</button>
+          <button data-type="素菜">素菜</button>
+          <button data-type="汤">汤</button>
+          <button data-type="下饭">下饭</button>
+          <button data-type="快手">快手</button>
+        </div>
+      </div>
+      <div class="list" id="recipeList"></div>
+      <p class="footnote" id="listCount">共 20 道 · 会一直在长</p>
+    </section>
+
+    <!-- ========== 03 我的 ========== -->
+    <section class="screen" data-screen="me">
+      <div class="me-head">
+        <div class="avatar">👤</div>
+        <div>
+          <h2>还没登录</h2>
+          <p>登录后换手机也不丢</p>
+        </div>
+        <button class="login-btn">微信一键登录</button>
+      </div>
+
+      <p class="group-title">推荐设置</p>
+      <div class="group">
+        <div class="cell" data-go="prefs"><div class="ico">👥</div><div class="txt">推荐设置</div><div class="val" id="mePrefSummary">3 人 · 4 道</div><div class="chev">›</div></div>
+      </div>
+
+      <p class="group-title">其他</p>
+      <div class="group">
+        <div class="cell" data-go="sync"><div class="ico">☁️</div><div class="txt">同步状态</div><div class="val" id="meSync">仅本机</div><div class="chev">›</div></div>
+        <div class="cell" id="clearCell"><div class="ico">🧹</div><div class="txt">清除本地数据</div><div class="chev">›</div></div>
+        <div class="cell" data-go="about"><div class="ico">ℹ️</div><div class="txt">关于食序</div><div class="val">v1.0.0</div><div class="chev">›</div></div>
+      </div>
+      <p class="ver">食序 Mealody · v1.0.0（原型）</p>
+    </section>
+
+    <!-- ========== 05 这桌清单 · 食材与做法 ========== -->
+    <section class="screen" data-screen="list">
+      <div class="sub-head">
+        <button class="back-btn" data-go="today">‹</button>
+        <h2 id="listTitle">今天这桌</h2>
+        <span class="th-sub" id="listCompose"></span>
+      </div>
+      <div class="seg" id="listSeg">
+        <button class="on" data-seg="ing">食材清单</button>
+        <button data-seg="steps">做法步骤</button>
+      </div>
+      <div id="listBody"></div>
+      <p class="footnote" id="listFootnote">选好了就回首页；点日期卡片可再回来</p>
+    </section>
+
+    <!-- ========== 二级页：推荐设置（人数 / 菜数 / 口味 / 忌口 / 菜系，全部在这一个页面） ========== -->
+    <section class="screen sub-screen" data-screen="prefs">
+      <div class="sub-head">
+        <button class="back-btn" data-go="me">‹</button>
+        <h2>推荐设置</h2>
+      </div>
+      <p class="pref-note">这些都是每日推荐的输入：人数、每桌菜数、口味、忌口、菜系。改完立即生效；今天已经选好的桌不会变，从下一桌起按新设置推荐。</p>
+      <p class="group-title">人数与菜数</p>
+      <div class="pref-block">
+        <div class="stepper-row">
+          <div class="lab">家里几口人<span>一起吃的总人数</span></div>
+          <div class="stepper">
+            <button data-pref-step="people-">−</button><div class="num" id="prefPeople">3</div><button data-pref-step="people+">+</button>
+          </div>
+        </div>
+        <div class="stepper-row">
+          <div class="lab">每桌菜数<span>含汤，主食不算</span></div>
+          <div class="stepper">
+            <button data-pref-step="dish-">−</button><div class="num" id="prefDishes">4</div><button data-pref-step="dish+">+</button>
+          </div>
+        </div>
+      </div>
+      <p class="pref-hint" id="prefHint">3 人一般 4 道：1 荤 2 素 1 汤</p>
+      <p class="group-title">口味偏好</p>
+      <div class="chips wrap" id="tasteChips"></div>
+      <p class="pref-hint">多选：推荐会优先挑带这些口味的菜，不选就是都可以。</p>
+      <p class="group-title">忌口</p>
+      <div class="chips wrap" id="avoidChips"></div>
+      <p class="pref-hint">选了就不推荐含这些食材的菜，也不参与换菜和配一桌。</p>
+      <p class="group-title">菜系设置</p>
+      <p class="pref-note" style="margin:0 2px 9px">只推荐你勾选的菜系，没勾的菜系不会出现在推荐和换菜里；一个都不选 = 全部菜系都推荐。菜系标签由后台维护。</p>
+      <div class="chips wrap" id="cuisinePrefChips"></div>
+      <p class="pref-hint" id="cuisinePrefHint"></p>
+      <div class="pref-block" style="padding:14px 15px">
+        <p style="margin:0;font-size:12px;line-height:1.75;color:#8A8178">推荐规则按这个顺序走：<b style="color:var(--ink)">忌口硬过滤 → 菜系硬过滤 → 口味加权 → 历史降权</b>。选了菜系就只在所选菜系里推荐；原型菜库有限，只选一个菜系而菜不够时会少给几道，正式内容库会保证每桌结构完整。</p>
+      </div>
+    </section>
+
+    <!-- ========== 二级页：同步状态 ========== -->
+    <section class="screen sub-screen" data-screen="sync">
+      <div class="sub-head">
+        <button class="back-btn" data-go="me">‹</button>
+        <h2>同步状态</h2>
+      </div>
+      <div class="sync-card">
+        <div class="sync-ico">☁️</div>
+        <div class="sync-main">
+          <b>仅本机</b>
+          <span>还没登录，数据只保存在这台手机</span>
+        </div>
+      </div>
+      <p class="pref-note">登录后会同步：推荐设置（人数 / 菜数 / 口味 / 忌口 / 菜系）、选好的桌和历史记录。不登录也能用全部核心功能，登录只是换手机不丢。</p>
+      <button class="btn-primary" id="syncLogin">微信一键登录（原型占位）</button>
+    </section>
+
+    <!-- ========== 二级页：关于食序 ========== -->
+    <section class="screen sub-screen" data-screen="about">
+      <div class="sub-head">
+        <button class="back-btn" data-go="me">‹</button>
+        <h2>关于食序</h2>
+      </div>
+      <div class="pref-block" style="padding:18px 16px">
+        <b style="font-size:15px">食序 Mealody</b>
+        <p style="font-size:12.5px;line-height:1.8;color:#6F6659;margin:8px 0 0">今天吃什么，自有食序。帮上班族家庭把"今天吃什么"安排明白：推荐一桌菜、一键买菜、照着做。</p>
+      </div>
+      <p class="pref-note">版本 v1.0.0（原型）<br>菜谱内容由后台管理系统维护、按八大菜系持续扩充；菜系、推荐规则、首页轮播与公告也在后台维护。<br>详情顶栏为菜品图（正式上线用后台封面图）；视频教程留待企业主体后再做（D18）。</p>
+    </section>
+
+    <!-- ========== 帖子页（轮播图点开；内容由后台管理创作） ========== -->
+    <section class="screen" data-screen="post">
+      <div class="post-head">
+        <button class="back-btn" data-go="today">‹</button>
+        <span class="post-head-title">帖子</span>
+      </div>
+      <div id="postBody"></div>
+    </section>
+
+    <!-- ========== 04 菜谱详情 ========== -->
+    <section class="screen" data-screen="detail">
+      <div class="detail-cover cover-red" id="dCover">
+        <span class="detail-hero" id="dHero">🌶</span>
+        <button class="back" id="backBtn">‹</button>
+      </div>
+      <div class="detail-body">
+        <h2 id="dName">辣椒炒肉 <span class="cuisine" id="dCuisine">湘</span></h2>
+        <p class="detail-desc" id="dDesc"></p>
+        <div class="meta-row">
+          <span>⏱ <b id="dTime">20</b> 分钟</span>
+          <span>难度 <b id="dLevel">简单</b></span>
+          <span id="dCat">荤菜</span>
+        </div>
+        <div class="sec-h">食材</div>
+        <div class="ing" id="dIng"></div>
+        <div class="sec-h">做法</div>
+        <ol class="steps" id="dSteps"></ol>
+        <div class="sec-h">小贴士</div>
+        <div class="tip-box" id="dTip"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="detail-cta" id="detailCta">
+    <button class="btn-primary" id="dCta">加进今天这桌</button>
+  </div>
+
+  <div class="pick-bar" id="pickbar">
+    <div class="pick-line">
+      <b id="pickCount">已选 0 道</b>
+      <span id="pickHint">点菜名勾选，可多选</span>
+      <button id="pickCancel">取消</button>
+    </div>
+    <div class="pick-actions">
+      <button class="solid" id="pickAdd" disabled>加入今天这桌</button>
+      <button class="ghost" id="pickReplace" disabled>替换今日这桌</button>
+    </div>
+  </div>
+
+  <!-- 人数设置 -->
+  <div class="mask" id="mask">
+    <div class="sheet">
+      <h3>家里几口人吃饭？</h3>
+      <p class="sub">按人数推荐菜数。之后在「我的」里随时能改。</p>
+      <div class="stepper-row">
+        <div class="lab">人数<span>一起吃的总人数</span></div>
+        <div class="stepper">
+          <button data-step="people-">−</button><div class="num" id="pNum">3</div><button data-step="people+">+</button>
+        </div>
+      </div>
+      <div class="stepper-row">
+        <div class="lab">每桌菜数<span>含汤，主食不算</span></div>
+        <div class="stepper">
+          <button data-step="dish-">−</button><div class="num" id="dNum">4</div><button data-step="dish+">+</button>
+        </div>
+      </div>
+      <p class="hint" id="sheetHint">3 人一般 4 道：1 荤 2 素 1 汤</p>
+      <button class="btn-primary" id="sheetOk">按这个来</button>
+    </div>
+  </div>
+
+  <!-- 选好了：给这桌菜起名字（居中弹框，固定标签 + 自定义输入） -->
+  <div class="dialog-mask" id="nameMask">
+    <div class="dialog">
+      <h3>给这桌菜起个名字</h3>
+      <p class="sub">起个名字，之后在「最近的这桌」里一眼就能找到它。</p>
+      <div class="name-chips" id="nameChips"></div>
+      <input class="name-input" id="mealNameInput" maxlength="10" placeholder="或自己起一个名字，比如「周末大餐」" />
+      <p class="name-tip">最多 10 个字 · 点上面标签可直接用，也可以自己输入</p>
+      <div class="dialog-actions">
+        <button class="ghost" id="nameCancel">再想想</button>
+        <button class="solid" id="nameSave">保存名字</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次进入（视为注册）：推荐设置引导弹窗；跳过 = 菜系不选，默认推荐全部菜系 -->
+  <div class="mask" id="onboardMask">
+    <div class="sheet onboard-sheet">
+      <h3>先设一下你的口味</h3>
+      <p class="sub">第一次用食序，花 10 秒告诉我怎么给你推荐。之后在「我的 → 推荐设置」里随时能改。</p>
+      <div class="ob-title">人数与菜数</div>
+      <div class="stepper-row">
+        <div class="lab">家里几口人<span>一起吃的总人数</span></div>
+        <div class="stepper">
+          <button data-ob-step="people-">−</button><div class="num" id="obPeople">3</div><button data-ob-step="people+">+</button>
+        </div>
+      </div>
+      <div class="stepper-row">
+        <div class="lab">每桌菜数<span>含汤，主食不算</span></div>
+        <div class="stepper">
+          <button data-ob-step="dish-">−</button><div class="num" id="obDishes">4</div><button data-ob-step="dish+">+</button>
+        </div>
+      </div>
+      <p class="pref-hint" id="obHint">3 人一般 4 道：1 荤 2 素 1 汤</p>
+      <div class="ob-title">口味偏好</div>
+      <div class="chips wrap" id="obTasteChips"></div>
+      <div class="ob-title">忌口</div>
+      <div class="chips wrap" id="obAvoidChips"></div>
+      <div class="ob-title">菜系（只推荐勾选的菜系）</div>
+      <div class="chips wrap" id="obCuisineChips"></div>
+      <p class="pref-hint">一个都不选 = 全部菜系都推荐；点了「跳过」也是什么都不选。</p>
+      <button class="btn-primary" id="obSave">按这个来，开始推荐</button>
+      <button class="slot-cancel" id="obSkip">跳过，先随便推荐</button>
+    </div>
+  </div>
+
+  <!-- 首页公告栏：全部公告 -->
+  <div class="mask" id="noticeMask">
+    <div class="sheet">
+      <h3>公告栏</h3>
+      <p class="sub">食序的重要通知 · 由后台发布，原型为演示数据</p>
+      <div class="notice-list" id="noticeList"></div>
+      <button class="btn-primary" id="noticeClose">知道了</button>
+    </div>
+  </div>
+
+  <!-- 清除本地数据：二次确认 -->
+  <div class="mask" id="clearMask">
+    <div class="sheet">
+      <h3>清除本地数据？</h3>
+      <p class="sub">会清空：推荐设置（含菜系）、今天的桌和历史记录。原型里会重置为初始演示状态，并重新弹出首次设置引导。</p>
+      <div class="pick-actions" style="margin-top:4px">
+        <button class="ghost" id="clearCancel">取消</button>
+        <button class="solid" id="clearOk">确认清除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- tabbar -->
+  <div class="tabbar" id="tabbar">
+    <button class="tab on" data-go="today">
+      <svg viewBox="0 0 24 24"><path d="M4 11h16M6 11a6 6 0 0 0 12 0"/><path d="M9 7c0-1.2 1-1.6 1-2.5S9 3 9 3M12.5 7c0-1.2 1-1.6 1-2.5S12.5 3 12.5 3"/></svg>
+      今日
+    </button>
+    <button class="tab" data-go="recipes">
+      <svg viewBox="0 0 24 24"><path d="M12 6.5C10.6 5 8.4 4.4 5.5 4.4v13.2c2.9 0 5.1.6 6.5 2.1M12 6.5c1.4-1.5 3.6-2.1 6.5-2.1v13.2c-2.9 0-5.1.6-6.5 2.1M12 6.5v13.2"/></svg>
+      食谱
+    </button>
+    <button class="tab" data-go="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>
+      我的
+    </button>
+    <div class="home-ind"></div>
+  </div>
+</div>
+
+<aside class="notes" id="notes">
+  <div class="notes-head"><span>页面说明</span><button id="hideNotes">收起 ›</button></div>
+
+  <div class="notes-body" data-notes="today">
+    <h4>01 · 今天吃什么</h4>
+    <p>核心页，分<span class="k">两层</span>：上层是今天这桌的推荐，下层是按日期排的"这桌"卡片。</p>
+    <ul>
+      <li><b>1</b>第一层<span class="k">今日推荐卡</span>：左上角只写"今日推荐"。每行一道菜（菜系徽标、类型、耗时），右侧「换」只换这道，底部「+ 再加一道」去食谱库勾选。</li>
+      <li><b>2</b>主按钮<span class="k">「选好了」</span>：点了弹出居中<span class="k">命名弹框</span>——一排固定标签（中餐 / 晚餐 / 早餐 / 夜宵 / 带饭 / 家宴 / 聚餐 / 周末大餐）可以直接点，也可以用输入框自己起名字（最多 10 个字）。保存后推荐卡向上收缩成一行"今日推荐 · 已选好"，这桌按名字进入第二层。</li>
+      <li><b>3</b>一天可以选<span class="k">多桌</span>：选好后收缩行右上角出现「+」，点一下自动给下一桌重新推荐（避开今天已有的菜），再点「选好了」起新名字即可；不再限制中餐 / 晚餐，也不再弹选位置的抽屉。</li>
+      <li><b>4</b>第二层<span class="k">日期卡片</span>：今天选好的桌排在最上面，<b>卡片上带这桌的名字</b>（如「中餐」「家宴」）；下面按日期降序显示历史卡片，最多往回看一个月（30 天）；原型里放了 12 天示例，每张也带菜单标签名。</li>
+      <li><b>5</b>点任意日期卡片 → 进入那一桌的<span class="k">食材清单 / 做法步骤</span>；清单可勾选已买 / 未买，今天这桌还可手动加项。</li>
+      <li><b>6</b>今天的每张卡片都带<span class="k">「调整 / 取消」</span>：调整=把这桌拿回草稿重新配菜，换好菜点「选好了」会<span class="k">直接放回原来的名字</span>，不再弹起名弹框、也不再重新选位置；取消=今天这桌不做了，卡片移除，可以再用「+」补一桌。历史卡片只读。</li>
+      <li><b>7</b>首页顶部有两个<span class="k">运营位</span>：轮播图（宣传位，内容由后台创作成帖子，点击进入<span class="k">帖子页</span>；向下滚动时轮播图固定在顶部不动）+ 公告栏（广播菜谱更新、系统通知、节气提醒，点「全部」看完整公告）。</li>
+    </ul>
+    <p class="sub">首次进入（视为注册）会弹「推荐设置引导弹窗」：人数、菜数、口味、忌口、菜系一次设好；点「跳过」= 菜系什么都不选，默认推荐全部菜系。</p>
+  </div>
+
+  <div class="notes-body" data-notes="recipes" hidden>
+    <h4>02 · 食谱库</h4>
+    <ul>
+      <li><b>1</b><span class="k">两级筛选</span>：先菜系（八大菜系），再类型（荤/素/汤/下饭/快手）。菜系解决"我今天想吃湘菜"，类型解决"我要找个快手的"。</li>
+      <li><b>2</b>菜系标签由<span class="k">后台管理</span>维护，小程序端只读。加新菜系不用改小程序代码。</li>
+      <li><b>3</b>列表只给最少识别信息：图标、菜名、菜系、一句简介、耗时。</li>
+      <li><b>4</b>食谱库不只是浏览入口：默认动作是接受推荐，但用户完全可以绕开推荐——点右上角<span class="k">「配一桌」</span>多选几道，直接组成今天的这桌。</li>
+      <li><b>5</b>配一桌：勾选后底部出现操作条，可「加入今天这桌」或「替换今日这桌」；选完直接跳回首页。</li>
+    </ul>
+    <p class="sub">起步 30 道，以湘菜为主（用户是湖南人），其余菜系少量覆盖。推荐是入口，搭配是能力。</p>
+  </div>
+
+  <div class="notes-body" data-notes="me" hidden>
+    <h4>03 · 我的</h4>
+    <p>一级页面，<span class="k">P0</span>。它承担两件事：推荐设置、账号与同步。</p>
+    <ul>
+      <li><b>1</b>顶部未登录态直接给「微信一键登录」，一句话说清好处（换手机不丢），<span class="k">不登录也能用全部核心功能</span>（D6）。</li>
+      <li><b>2</b><span class="k">推荐设置</span>：只有一个入口、一个二级页，里面把人数、每桌菜数、口味、忌口、菜系一次设完；改完立即生效。</li>
+      <li><b>3</b>「我的收藏」「吃过的菜」已从 MVP 原型移出（定位是"今天吃什么"的决策助手，不是菜谱管家，详见需求文档 D24）；详情页的收藏按钮同步去掉。</li>
+      <li><b>4</b>其他：同步状态、清除数据（二次确认后重置演示数据）、关于食序，也都有页面。</li>
+    </ul>
+    <p class="sub">菜系改为硬过滤：只推荐勾选的菜系，没勾的菜系绝不出现；一个都不选 = 全部菜系都推荐。一级页面只留今日 / 食谱 / 我的三个 tab。</p>
+  </div>
+
+  <div class="notes-body" data-notes="detail" hidden>
+    <h4>04 · 菜谱详情</h4>
+    <ul>
+      <li><b>1</b>最顶部是这道菜的<span class="k">封面图</span>（原型用 emoji 示意；正式上线用后台 <code>cover_image</code>），下面才是菜名 + 菜系徽标。个人主体 MVP 不做站内视频（D18 推迟至企业主体）。</li>
+      <li><b>2</b>关键参数一行三个：耗时 / 难度 / 荤素类型。</li>
+      <li><b>3</b>食材"名称 —— 用量"两列对齐，方便照着买。</li>
+      <li><b>4</b>步骤编号 + 左侧引导线，一屏能读三步。</li>
+      <li><b>5</b>主按钮固定底部：加进今天这桌。</li>
+      <li><b>6</b>从哪进就回哪：首页 / 食谱库 / 清单进来，左上角返回都回到来处。</li>
+    </ul>
+    <p class="sub">详情页隐藏底部 tab，用左上返回，避免两套导航打架。</p>
+  </div>
+
+  <div class="notes-body" data-notes="list" hidden>
+    <h4>05 · 这桌清单（食材与做法）</h4>
+    <p>从首页日期卡片进入，展示<span class="k">某一桌</span>的食材与做法——今天和历史都走这一页。</p>
+    <ul>
+      <li><b>1</b><span class="k">食材清单</span>：由这一桌自动汇总，按肉蛋水产 / 蔬菜豆品 / 调料辅料分组；同一食材跨菜合并用量。</li>
+      <li><b>2</b>清单可点一下勾掉已买项，用来清点已买 / 未买；今天这桌还可手动加项（进「其他」组，重排/换菜不会清掉，见 D7）。</li>
+      <li><b>3</b><span class="k">做法步骤</span>：这一桌所有菜的做法集中在一起；整张菜卡都能点进菜谱详情，边做边看、要看完整步骤一步就到。</li>
+      <li><b>4</b>顶部标题随那一桌变化（今天这桌 / 今天 · 菜名 / 12 月 18 日 · 菜名）；左上角返回首页，首页保持已选好的收缩状态。</li>
+      <li><b>5</b><span class="k">复制未买</span>：进度条右侧一键把还没勾选的食材按分组转成纯文本复制，直接粘贴到微信发给别人；已经勾掉的项不会带进去。</li>
+    </ul>
+    <p class="sub">原型里清单是"这一桌"的，不是一天拆成早中晚三顿——符合 D10、D14、D16。</p>
+  </div>
+
+  <div class="notes-body" data-notes="post" hidden>
+    <h4>06 · 帖子页（轮播图点开，后台创作）</h4>
+    <ul>
+      <li><b>1</b>首页<span class="k">轮播图</span>是宣传位：每条轮播对应后台管理里创作的一篇<span class="k">帖子</span>，点击轮播直接进入这一页。</li>
+      <li><b>2</b>帖子内容由<span class="k">后台管理</span>创作与发布：封面、栏目、标题、正文、做法要点、关联菜谱，都可以在后台编辑；小程序端只读。</li>
+      <li><b>3</b>帖子里的<span class="k">关联菜谱</span>点一下直接进菜谱详情，看完返回仍回到帖子；左上角返回首页。</li>
+      <li><b>4</b>原型示例：湖南人的下饭哲学（饮食文化）、辣椒炒肉的做法（单菜做法）、时令大雪来一锅热的（时令专题）。</li>
+    </ul>
+    <p class="sub">轮播图在首页向下滚动时固定在顶部，保证宣传位一直可见。</p>
+  </div>
+
+  <div class="notes-body" data-notes="sub" hidden>
+    <h4>07–09 · 二级页（从「我的」进入）</h4>
+    <ul>
+      <li><b>1</b><span class="k">推荐设置</span>：一个入口、一个二级页，把人数 / 每桌菜数 / 口味 / 忌口 / 菜系一次设完。改完立即生效；今天已选好的桌不变，从下一桌起按新设置推荐。</li>
+      <li><b>2</b><span class="k">菜系设置</span>（就在推荐设置页里）：<b style="color:var(--ink)">只推荐勾选的菜系</b>，没勾的菜系不会出现在推荐、换菜和配一桌里；一个都不选 = 全部菜系都推荐。菜系标签后台维护。</li>
+      <li><b>3</b><span class="k">首次进入（视为注册）</span>弹推荐设置引导弹窗，引导一次设好这些；点「跳过」= 菜系什么都不选，默认推荐所有菜系（原型每次刷新都会视为首次进入，正式版只弹一次）。</li>
+      <li><b>4</b><span class="k">同步状态</span> / <span class="k">清除数据</span> / <span class="k">关于食序</span>：都有页面；清除数据二次确认后重置演示数据并重新弹首次引导。</li>
+      <li><b>5</b>菜系设置是给后端「每日菜谱推荐规则」留的输入：推荐规则 = <b style="color:var(--ink)">忌口硬过滤 → 菜系硬过滤 → 口味加权 → 历史降权</b>（见需求文档 6.3）。</li>
+    </ul>
+    <p class="sub">原型里二级页隐藏底部 tab，统一用左上角返回「我的」。「我的收藏 / 吃过的菜」因与「今天吃什么」的核心定位无关，已从 MVP 移出。</p>
+  </div>
+</aside>
+
+<button class="show-notes" id="showNotes">页面说明</button>
+
+<script>
+/* ================= 数据 ================= */
+const TONE = {red:'tone-red',green:'tone-green',yellow:'tone-yellow',brown:'tone-brown',blue:'tone-blue',wheat:'tone-wheat'};
+const COVER = {red:'cover-red',green:'cover-green',yellow:'cover-yellow',brown:'cover-brown',blue:'cover-blue',wheat:'cover-yellow'};
+
+const R = [
+  {id:'x1',n:'辣椒炒肉',e:'🌶',t:'red',c:'湘',cat:'荤菜',tags:['下饭','香辣'],m:20,lv:'简单',
+   d:'湖南人的下饭第一名，青椒煸出虎皮最香。',
+   ing:[['五花肉','200g'],['青椒','4 个'],['豆豉','1 小把'],['蒜','3 瓣']],
+   st:['肉切薄片，青椒斜切段，蒜切片。','锅里不放油，先把青椒干煸到起虎皮，盛出备用。','下肉片煸出油，加蒜片和豆豉炒香，倒回青椒，调盐和生抽翻匀。'],
+   tp:'青椒一定要干煸出虎皮，香气才够。'},
+
+  {id:'x2',n:'手撕包菜',e:'🥬',t:'green',c:'湘',cat:'素菜',tags:['快手','下饭'],m:8,lv:'简单',
+   d:'锅气十足，八分钟搞定一道素菜。',
+   ing:[['包菜','半颗'],['干辣椒','3 个'],['蒜','3 瓣'],['香醋','半勺']],
+   st:['包菜手撕成片，洗净沥干。','热锅下油爆香蒜和干辣椒。','下包菜大火快炒 2 分钟，沿锅边淋醋，调盐出锅。'],
+   tp:'一定要大火，火小了出水就塌了。'},
+
+  {id:'x3',n:'擂钵茄子',e:'🍆',t:'brown',c:'湘',cat:'素菜',tags:['蒸菜','香辣'],m:15,lv:'简单',
+   d:'蒸到软烂再擂，蒜香和辣椒一起拌进去。',
+   ing:[['长茄子','2 根'],['青椒','2 个'],['蒜','4 瓣'],['生抽','1 勺']],
+   st:['茄子整根蒸 12 分钟至软，撕成条。','青椒在干锅里煸软，和蒜一起擂成泥。','拌上茄条，加生抽、盐、一点香油。'],
+   tp:'茄子蒸比炒省油，也不吸油。'},
+
+  {id:'x4',n:'剁椒蒸芋头',e:'🍠',t:'yellow',c:'湘',cat:'素菜',tags:['蒸菜','香辣'],m:25,lv:'简单',
+   d:'芋头粉糯，剁椒的咸辣全渗进去。',
+   ing:[['小芋头','500g'],['剁椒','2 勺'],['蒜末','1 勺'],['葱花','少许']],
+   st:['芋头去皮切块，铺在盘里。','剁椒、蒜末、少许油拌匀，铺在芋头上。','水开上锅蒸 18 分钟，撒葱花。'],
+   tp:'芋头削皮戴手套，不然手痒。'},
+
+  {id:'x5',n:'蒜苗炒腊肉',e:'🥓',t:'brown',c:'湘',cat:'荤菜',tags:['下饭','咸香'],m:15,lv:'简单',
+   d:'腊肉的油香配蒜苗，冬天最合适。',
+   ing:[['腊肉','150g'],['蒜苗','3 根'],['干辣椒','2 个']],
+   st:['腊肉切薄片，先蒸 10 分钟软化。','下锅小火煸出油，加干辣椒炒香。','放蒜苗段大火快炒，不用再加盐。'],
+   tp:'腊肉本身够咸，调味要轻。'},
+
+  {id:'x6',n:'酸豆角炒肉末',e:'🥘',t:'red',c:'湘',cat:'荤菜',tags:['下饭','开胃'],m:12,lv:'简单',
+   d:'酸辣开胃，拌饭能吃两碗。',
+   ing:[['酸豆角','200g'],['肉末','100g'],['小米椒','3 个'],['蒜末','1 勺']],
+   st:['酸豆角切碎，挤掉多余水分。','肉末炒散至变色，加蒜末和小米椒。','下酸豆角炒 2 分钟，加少许糖提味。'],
+   tp:'酸豆角先干炒一下，酸味更集中。'},
+
+  {id:'x7',n:'冬瓜排骨汤',e:'🍲',t:'green',c:'湘',cat:'汤',tags:['清淡','汤羹'],m:60,lv:'简单',
+   d:'清甜不油腻，喝完胃里很舒服。',
+   ing:[['排骨','400g'],['冬瓜','400g'],['姜','3 片'],['枸杞','10 粒']],
+   st:['排骨冷水下锅焯水，冲净浮沫。','加姜片和足量水，小火炖 40 分钟。','下冬瓜块再炖 15 分钟，调盐撒枸杞。'],
+   tp:'冬瓜皮别削太干净，皮能增香。'},
+
+  {id:'x8',n:'辣椒炒蛋',e:'🥚',t:'yellow',c:'湘',cat:'荤菜',tags:['快手','家常'],m:8,lv:'简单',
+   d:'没菜的时候，这道永远救场。',
+   ing:[['鸡蛋','3 个'],['青椒','3 个'],['蒜','2 瓣']],
+   st:['鸡蛋打散加少许盐，青椒切圈。','热油炒蛋至凝固盛出。','下青椒蒜末炒香，回锅鸡蛋翻匀。'],
+   tp:'蛋液里加一勺水，炒出来更嫩。'},
+
+  {id:'x9',n:'外婆菜炒饭',e:'🍚',t:'brown',c:'湘',cat:'素菜',tags:['快手','下饭'],m:15,lv:'简单',
+   d:'一碗剩饭救活，咸香带点辣。',
+   ing:[['米饭','2 碗'],['外婆菜','2 勺'],['鸡蛋','2 个'],['葱花','少许']],
+   st:['鸡蛋炒散盛出。','下外婆菜炒香，倒米饭压散炒匀。','回锅鸡蛋，撒葱花出锅。'],
+   tp:'隔夜饭更干爽，不粘锅。'},
+
+  {id:'x10',n:'麻婆豆腐',e:'🌶',t:'red',c:'川',cat:'荤菜',tags:['下饭','麻辣'],m:20,lv:'简单',
+   d:'麻辣鲜香，一碗饭根本不够。',
+   ing:[['嫩豆腐','400g'],['肉末','80g'],['豆瓣酱','1 勺'],['花椒粉','少许']],
+   st:['豆腐切块，盐水泡 5 分钟去豆腥。','炒肉末至酥香，下豆瓣酱炒出红油。','加水下豆腐轻推，勾芡两次，出锅撒花椒粉。'],
+   tp:'勾芡分两次，汤汁才挂得住豆腐。'},
+
+  {id:'x11',n:'回锅肉',e:'🥓',t:'red',c:'川',cat:'荤菜',tags:['下饭','香辣'],m:25,lv:'中',
+   d:'肉片煸到微卷，灯盏窝最好看。',
+   ing:[['二刀肉','300g'],['蒜苗','3 根'],['豆瓣酱','1 勺'],['豆豉','1 小把']],
+   st:['整块肉煮 15 分钟，晾凉切薄片。','下锅煸至卷曲出油。','加豆瓣酱和豆豉炒香，放蒜苗翻匀。'],
+   tp:'肉煮好一定要晾凉再切，才切得薄。'},
+
+  {id:'x12',n:'宫保鸡丁',e:'🍗',t:'brown',c:'川',cat:'荤菜',tags:['下饭','酸甜'],m:20,lv:'中',
+   d:'酸甜微辣，花生米最后放才脆。',
+   ing:[['鸡腿肉','300g'],['花生米','50g'],['干辣椒','5 个'],['醋','1 勺']],
+   st:['鸡丁用生抽淀粉腌 10 分钟。','炒香干辣椒和花椒，下鸡丁滑散。','倒糖醋汁收浓，关火撒花生米。'],
+   tp:'花生米最后放，早了就软了。'},
+
+  {id:'x13',n:'白灼菜心',e:'🥬',t:'green',c:'粤',cat:'素菜',tags:['清淡','快手'],m:8,lv:'简单',
+   d:'一根一口清甜，全靠那勺豉油。',
+   ing:[['菜心','400g'],['蒜','3 瓣'],['蒸鱼豉油','2 勺']],
+   st:['水开加油盐，菜心焯 40 秒捞出。','铺盘，淋蒸鱼豉油。','撒蒜末，浇一勺热油。'],
+   tp:'焯水加几滴油，颜色更绿。'},
+
+  {id:'x14',n:'清蒸鲈鱼',e:'🐟',t:'blue',c:'粤',cat:'荤菜',tags:['清淡','蒸菜'],m:20,lv:'简单',
+   d:'鲜到不用调料，二十分钟上桌。',
+   ing:[['鲈鱼','1 条'],['姜','5 片'],['蒸鱼豉油','2 勺'],['小葱','2 根']],
+   st:['鱼身划刀塞姜片，水开上锅蒸 8 分钟。','倒掉蒸出的水，铺葱丝。','淋热油激香，沿边倒豉油。'],
+   tp:'一斤左右的鱼 8 分钟最嫩。'},
+
+  {id:'x15',n:'糖醋里脊',e:'🍖',t:'yellow',c:'鲁',cat:'荤菜',tags:['酸甜','宴客'],m:30,lv:'中',
+   d:'外脆里嫩，小孩和老人都爱。',
+   ing:[['里脊','300g'],['番茄酱','2 勺'],['白醋','1 勺'],['淀粉','3 勺']],
+   st:['里脊切条，加盐和淀粉抓匀。','六成油温炸至定型，复炸一次更脆。','糖醋汁熬浓，倒入肉条快速翻匀。'],
+   tp:'复炸十秒，外壳才够脆。'},
+
+  {id:'x16',n:'葱烧豆腐',e:'🧈',t:'brown',c:'鲁',cat:'素菜',tags:['家常','咸鲜'],m:25,lv:'中',
+   d:'大葱煸出的甜香，全进豆腐里了。',
+   ing:[['老豆腐','400g'],['大葱','2 根'],['生抽','2 勺'],['蚝油','1 勺']],
+   st:['豆腐切厚片，两面煎黄。','大葱切段煸到焦香。','加生抽蚝油和水，下豆腐焖 5 分钟收汁。'],
+   tp:'豆腐煎之前用厨房纸吸干水，不粘。'},
+
+  {id:'x17',n:'清炖狮子头',e:'🍲',t:'brown',c:'苏',cat:'荤菜',tags:['清淡','汤羹'],m:90,lv:'难',
+   d:'肉圆入口即化，汤清得能照人。',
+   ing:[['五花肉','500g'],['荸荠','4 个'],['鸡蛋','1 个'],['青菜','4 棵']],
+   st:['肉切丁再粗剁，加荸荠碎和蛋清摔打上劲。','团成大丸子，放入微沸的汤里。','小火炖 70 分钟，最后下青菜。'],
+   tp:'全程汤面只冒小泡，滚了就散。'},
+
+  {id:'x18',n:'东坡肉',e:'🍖',t:'red',c:'浙',cat:'荤菜',tags:['宴客','咸甜'],m:120,lv:'难',
+   d:'小火慢煨两小时，肥而不腻。',
+   ing:[['五花肉','800g'],['黄酒','300ml'],['生抽','3 勺'],['冰糖','40g']],
+   st:['肉切方块，焯水后铺在砂锅底。','加黄酒、生抽、冰糖，不加水。','小火煨 90 分钟，再上锅蒸 30 分钟。'],
+   tp:'全程不加水，全靠黄酒。'},
+
+  {id:'x19',n:'荔枝肉',e:'🍒',t:'red',c:'闽',cat:'荤菜',tags:['酸甜','宴客'],m:30,lv:'中',
+   d:'形似荔枝，酸甜带脆。',
+   ing:[['里脊','300g'],['荸荠','6 个'],['番茄酱','2 勺'],['白醋','1 勺']],
+   st:['里脊切十字花刀，再切小块，裹淀粉。','油炸至卷曲成球。','糖醋汁翻匀，放荸荠块。'],
+   tp:'十字花刀切深一点，才会卷成球。'},
+
+  {id:'x20',n:'臭鳜鱼',e:'🐟',t:'yellow',c:'徽',cat:'荤菜',tags:['下饭','特色'],m:40,lv:'难',
+   d:'闻着臭吃着香，徽菜的招牌。',
+   ing:[['臭鳜鱼','1 条'],['姜蒜','适量'],['豆瓣酱','1 勺'],['青红椒','各 1 个']],
+   st:['鱼擦干，两面煎至微黄。','下姜蒜和豆瓣酱炒香，加水没过一半。','中火焖 15 分钟，收汁放青红椒。'],
+   tp:'煎鱼前一定要擦干，不然破皮。'}
+];
+
+/* ================= 状态 ================= */
+const state = {
+  people: 3,
+  dishes: 4,
+  autoDish: true,
+  plan: [],          // 当前这一桌的菜 id
+  confirmed: false,
+  todayMeals: [],    // 今天已选好的桌：[{ id, name, plan:[...] }]，名字用户自己起
+  editingMeal: null, // 「调整」中的那桌：{ id, name }；调整好后直接放回原名，不再弹窗
+  checked: {},       // 食材清单勾选（按食材名）
+  manual: [],        // 手动加的食材（带 mealKey，重排不清）
+  listSeg: 'ing',    // 清单页签：ing 食材 / steps 做法
+  viewMeal: null,    // 清单页正在看的那一桌（今天 / 历史某天）
+  cuisine: '全部',
+  type: '全部',
+  pick: false,
+  picked: [],
+  tastes: [],                // 口味偏好（首次引导里设置）
+  avoids: [],                // 忌口
+  cuisines: [],              // 菜系设置：只推荐勾选的菜系；空 = 所有菜系都推荐
+  detailFrom: 'recipes'      // 详情页返回到哪
+};
+
+const TASTE_OPTS = ['香辣','咸鲜','麻辣','酸甜','咸甜','咸香','清淡','家常','下饭','快手','蒸菜','开胃','宴客'];
+const AVOID_OPTS = ['猪肉','牛肉','鸡肉','鱼虾','鸡蛋','奶制品','豆制品','花生','小麦','辣'];
+const ALL_CUISINES = ['湘','川','粤','鲁','苏','浙','闽','徽'];
+const SECONDARY = ['prefs','sync','about'];
+const NAME_TAGS = ['中餐','晚餐','早餐','夜宵','带饭','家宴','聚餐','周末大餐'];
+let mealSeq = 0;
+const AVOID_RULES = {
+  '猪肉': /五花|排骨|里脊|腊肉|二刀肉|肉末|肉圆|狮子头|猪肉|回锅肉/,
+  '牛肉': /牛/,
+  '鸡肉': /鸡(?!蛋)/,
+  '鱼虾': /鱼|虾|蟹|贝/,
+  '鸡蛋': /蛋/,
+  '奶制品': /奶|芝士|黄油|炼乳/,
+  '豆制品': /豆腐|豆干|腐竹|豆浆|豆皮/,
+  '花生': /花生/,
+  '小麦': /面粉|面条|馒头|包子|水饺|淀粉|面包|饼/,
+  '辣': /辣|剁椒|小米椒|花椒|豆瓣酱/
+};
+
+function recipeMatchesAvoid(r, tag){
+  const rule = AVOID_RULES[tag];
+  if(!rule) return false;
+  return rule.test(r.n + ' ' + r.ing.map(x=>x[0]).join(' '));
+}
+function isAvoided(r){
+  return state.avoids.some(t=>recipeMatchesAvoid(r, t));
+}
+/* 菜系硬过滤：选了只推所选的；一个都不选 = 所有菜系都推荐 */
+function cuisineAllowed(r){
+  return !state.cuisines.length || state.cuisines.includes(r.c);
+}
+function tasteWeight(r){
+  return 1 + (state.tastes.some(t=>r.tags.includes(t) || r.n.includes(t)) ? 2 : 0);
+}
+function pickByWeight(pool){
+  const ws = pool.map(tasteWeight);
+  let sum = ws.reduce((a,b)=>a+b,0);
+  if(sum <= 0) return pool[0] || null;
+  let n = Math.random() * sum;
+  for(let i=0;i<pool.length;i++){ n -= ws[i]; if(n <= 0) return pool[i]; }
+  return pool[pool.length-1];
+}
+
+/* 推荐：1 荤 + (n-2) 素 + 1 汤（n>=3）；n=2 时 1 荤 1 素
+   顺序：忌口硬过滤 → 菜系硬过滤（绝不推没选的菜系）→ 避开已用 → 口味加权；
+   所选菜系里同类不够时允许在所选菜系内复用，宁可少吃一道也不跨菜系硬凑 */
+function recommend(n, exclude=[]){
+  const used = [...exclude];
+  const safe = R.filter(r=>!isAvoided(r) && cuisineAllowed(r));
+  const pickCat = cat => {
+    const byCat = safe.filter(r=>r.cat===cat);
+    const stages = [
+      byCat.filter(r=>!used.includes(r.id)),
+      byCat
+    ];
+    const cand = stages.find(p=>p.length);
+    if(!cand) return null;
+    const r = pickByWeight(cand);
+    used.push(r.id);
+    return r.id;
+  };
+  const out = [];
+  if(n < 2){
+    const fresh = safe.filter(r=>!used.includes(r.id));
+    const pool = fresh.length ? fresh : safe;
+    const r = pool.length ? pickByWeight(pool) : null;
+    return r ? [r.id] : [];
+  }
+  if(n === 2){
+    out.push(pickCat('荤菜'));
+    out.push(pickCat('素菜'));
+    return out.filter(Boolean);
+  }
+  out.push(pickCat('荤菜'));
+  for(let i=0;i<n-2;i++) out.push(pickCat('素菜'));
+  out.push(pickCat('汤'));
+  let guard = 0;
+  while(out.filter(Boolean).length < n && guard++ < 10){
+    const extra = pickCat('素菜') || pickCat('荤菜');
+    if(!extra) break;
+    out.push(extra);
+  }
+  return out.filter(Boolean);
+}
+
+function composeLabel(list){
+  const c = {荤菜:0,素菜:0,汤:0};
+  list.forEach(id=>{ const r = R.find(x=>x.id===id); if(r) c[r.cat]=(c[r.cat]||0)+1; });
+  const parts = [];
+  if(c['荤菜']) parts.push(c['荤菜']+' 荤');
+  if(c['素菜']) parts.push(c['素菜']+' 素');
+  if(c['汤']) parts.push(c['汤']+' 汤');
+  return parts.join(' ') || '还没配好';
+}
+
+/* 按菜数推出理想的荤素汤结构，纯文字，不参与随机 */
+function composeHint(n){
+  if(n <= 1) return '1 道';
+  if(n === 2) return '1 荤 1 素';
+  return `1 荤 ${n-2} 素 1 汤`;
+}
+
+/* ================= 日期 / 历史卡片 ================= */
+const TODAY = new Date(2026, 11, 19);   // 原型固定“今天” = 2026-12-19（周六）
+const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+const MAX_DAYS = 30;                    // 最多往回看一个月
+
+function dayKey(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dateInfo(d){
+  return {
+    key: dayKey(d),
+    day: String(d.getDate()).padStart(2,'0'),
+    month: (d.getMonth()+1) + ' 月',
+    week: WEEK[d.getDay()],
+    label: `${d.getMonth()+1} 月 ${d.getDate()} 日 · ${WEEK[d.getDay()]}`
+  };
+}
+function todayInfo(){ return dateInfo(TODAY); }
+function todayMeal(){
+  const info = todayInfo();
+  return { ...info, key: 'today', isToday: true, name: null, plan: state.plan };
+}
+function mealById(id){
+  const info = todayInfo();
+  const t = state.todayMeals.find(x=>x.id===id);
+  if(!t) return null;
+  return { ...info, key: t.id, isToday: true, name: t.name, plan: t.plan };
+}
+function mealByKey(key){
+  if(key === 'today' || key === todayInfo().key) return todayMeal();
+  if(state.todayMeals.some(x=>x.id===key)) return mealById(key);
+  const h = state.history.find(x=>x.key===key);
+  return h ? { ...h, isToday: false } : null;
+}
+
+/* 按种子从菜里挑一桌（1 荤 2 素 1 汤），保证每天固定 */
+function seededPlan(seed){
+  const cats = ['荤菜','素菜','素菜','汤'];
+  const sel = [];
+  cats.forEach((cat, k)=>{
+    const pool = R.filter(r=>r.cat===cat && !sel.includes(r.id));
+    if(pool.length) sel.push(pool[(seed * 5 + k * 3) % pool.length].id);
+  });
+  return sel;
+}
+
+/* 过去 12 天示例记录，按日期降序；超过一个月的在渲染时裁掉。每桌都带一个菜单标签名 */
+const HISTORY_NAMES = ['中餐','晚餐','带饭','家宴','夜宵','中餐','晚餐','带饭','聚餐','中餐','晚餐','家宴'];
+function makeHistory(){
+  const out = [];
+  for(let i = 1; i <= 12; i++){
+    const d = new Date(TODAY); d.setDate(d.getDate() - i);
+    out.push({ ...dateInfo(d), isToday: false, name: HISTORY_NAMES[(i - 1) % HISTORY_NAMES.length], plan: seededPlan(i) });
+  }
+  return out;
+}
+
+/* ================= 第二层：日期卡片列表 ================= */
+const mealList = document.getElementById('mealList');
+
+function renderMeals(){
+  // 今天已选好的桌 + 历史卡片，按日期降序，最多一个月；每张卡片都带这桌的名字
+  const cards = [];
+  state.todayMeals.forEach(t=>{ const m = mealById(t.id); if(m) cards.push(m); });
+  state.history.forEach(h=>{
+    const age = Math.round((TODAY - new Date(h.key + 'T00:00:00')) / 86400000);
+    if(age >= 0 && age <= MAX_DAYS) cards.push(h);
+  });
+
+  if(!cards.length){
+    mealList.innerHTML = `<p class="meals-empty">还没有选好的这桌。点上面的「选好了」，给这桌起个名字，卡片就会出现在这里。</p>`;
+    return;
+  }
+  mealList.innerHTML = cards.map(m=>{
+    const dishes = m.plan.map(id=>R.find(r=>r.id===id)).filter(Boolean);
+    const titles = dishes.map(r=>r.n).join(' · ');
+    const cuis = [...new Set(dishes.map(r=>r.c))].join(' ');
+    const nameTag = `<span class="meal-name">${m.name || '这桌'}</span>`;
+    const title = m.isToday
+      ? nameTag + `<em>今天 · ${m.week}</em>`
+      : nameTag + `<em>${m.week}</em>`;
+    const ops = m.isToday
+      ? `<div class="meal-ops"><button class="op-btn" data-edit-id="${m.key}">调整</button><button class="op-btn cancel" data-cancel-id="${m.key}">取消</button></div>`
+      : '';
+    return `<div class="meal-card" data-meal="${m.key}">
+      <div class="meal-date"><b>${m.day}</b><span>${m.month}</span></div>
+      <div class="meal-main">
+        <div class="meal-title">${title}</div>
+        <div class="meal-dishes">${titles || '还没配菜'}</div>
+        <div class="meal-meta">${m.plan.length} 道 · ${cuis} · ${composeLabel(m.plan)}</div>
+        ${ops}
+      </div>
+      <div class="arrow">›</div>
+    </div>`;
+  }).join('');
+}
+
+mealList.addEventListener('click', e=>{
+  const editBtn = e.target.closest('[data-edit-id]');
+  if(editBtn){ editMeal(editBtn.dataset.editId); return; }
+  const cancelBtn = e.target.closest('[data-cancel-id]');
+  if(cancelBtn){ cancelMeal(cancelBtn.dataset.cancelId); return; }
+  const card = e.target.closest('[data-meal]');
+  if(!card) return;
+  const m = mealByKey(card.dataset.meal);
+  if(!m) return;
+  state.viewMeal = m;
+  state.listSeg = 'ing';
+  go('list');
+});
+
+/* 调整某一桌：把那一桌拿回草稿重新配，记住原来的名字和 id；换好菜点「选好了」直接放回原名 */
+function editMeal(id){
+  const i = state.todayMeals.findIndex(x=>x.id===id);
+  if(i < 0) return;
+  const m = state.todayMeals[i];
+  state.plan = m.plan.slice();
+  state.manual.forEach(x=>{ if(x.mealKey === id) x.mealKey = 'today'; });
+  state.todayMeals.splice(i,1);
+  state.editingMeal = { id: m.id, name: m.name, index: i };
+  state.confirmed = false;
+  clearChecked('today');
+  clearChecked(id);
+  renderPlan();
+  const scr = document.querySelector('.screen[data-screen="today"]');
+  if(scr) scr.scrollTop = 0;
+  toast(`已拿回「${m.name}」这桌，换好菜点「选好了」就放回原位`);
+}
+
+/* 取消某一桌：卡片移除；今天再没有选好的桌时推荐卡重新展开 */
+function cancelMeal(id){
+  const i = state.todayMeals.findIndex(x=>x.id===id);
+  if(i < 0) return;
+  const nm = state.todayMeals[i].name;
+  state.todayMeals.splice(i,1);
+  if(state.editingMeal && state.editingMeal.id === id) state.editingMeal = null;
+  if(!state.todayMeals.length){
+    state.confirmed = false;
+  }
+  renderPlan();
+  toast(state.confirmed ? `已取消「${nm}」，可点「+」再做一桌` : `已取消「${nm}」`);
+}
+
+/* ================= 渲染首页 ================= */
+const dishList = document.getElementById('dishList');
+
+function renderPlan(){
+  dishList.innerHTML = state.plan.map(id=>{
+    const r = R.find(x=>x.id===id);
+    if(!r) return '';
+    return `<li class="dish" data-id="${r.id}">
+      <div class="dish-emoji ${TONE[r.t]}">${r.e}</div>
+      <div class="dish-main" data-open="${r.id}">
+        <div class="dish-line"><h3>${r.n}</h3><span class="cuisine">${r.c}</span></div>
+        <div class="dish-sub">${r.cat} · ${r.tags[0]} · ${r.m} 分钟</div>
+      </div>
+      <button class="swap" data-swap="${r.id}">换</button>
+    </li>`;
+  }).join('');
+  if(!state.plan.length){
+    dishList.innerHTML = `<li class="dish"><div class="dish-main" style="padding:6px 2px"><div class="dish-sub">这个菜系下暂时没有可推荐的菜，去「推荐设置」放宽一下菜系试试。</div></div></li>`;
+  }
+
+  document.getElementById('dishNum').textContent = state.plan.length;
+  document.getElementById('peopleNum').textContent = state.people;
+  document.getElementById('compose').textContent = composeLabel(state.plan);
+  document.getElementById('pNum').textContent = state.people;
+  document.getElementById('dNum').textContent = state.dishes;
+  document.getElementById('sheetHint').textContent =
+    `${state.people} 人一般 ${state.dishes} 道：` + composeHint(state.dishes);
+  refreshConfirm();
+  renderMeals();
+  renderMeSummary();
+  if(screenIs('list')) renderList();
+}
+
+function screenIs(name){
+  return screens.some(s=>s.classList.contains('active') && s.dataset.screen===name);
+}
+
+function refreshConfirm(){
+  document.getElementById('recCard').classList.toggle('collapsed', state.confirmed);
+  document.getElementById('newTable').hidden = !state.confirmed;
+  if(state.viewMeal && state.viewMeal.isToday && state.viewMeal.key === 'today') state.viewMeal.plan = state.plan;
+}
+
+/* 草稿这一桌变了：确认状态和已勾的清单都清零；已选好的桌不受影响 */
+function planChanged(){
+  state.confirmed = false;
+  clearChecked('today');
+  if(state.viewMeal && state.viewMeal.isToday && state.viewMeal.key === 'today') state.viewMeal.plan = state.plan;
+}
+
+dishList.addEventListener('click', e=>{
+  const swapBtn = e.target.closest('[data-swap]');
+  if(swapBtn){
+    const id = swapBtn.dataset.swap;
+    const r = R.find(x=>x.id===id);
+    const pool = R.filter(x=>x.cat===r.cat && x.id!==id && !state.plan.includes(x.id) && !isAvoided(x) && cuisineAllowed(x));
+    if(!pool.length){ toast('所选菜系里没有可换的同类菜了'); return; }
+    const next = pickByWeight(pool);
+    state.plan = state.plan.map(x=>x===id?next.id:x);
+    planChanged();
+    renderPlan();
+    return;
+  }
+  const openEl = e.target.closest('[data-open]');
+  if(openEl){ openDetail(R.find(x=>x.id===openEl.dataset.open)); }
+});
+
+document.getElementById('addDish').addEventListener('click', ()=>{
+  enterPick('add');
+});
+
+document.getElementById('confirmBtn').addEventListener('click', function(){
+  if(state.confirmed) return;
+  // 调整中：直接放回原来的名字，不再弹起名弹框
+  if(state.editingMeal){ confirmEdit(); return; }
+  openNameMask();
+});
+
+/* ================= 选好了：给这桌起名字（居中弹框） ================= */
+const nameMask = document.getElementById('nameMask');
+const nameInput = document.getElementById('mealNameInput');
+let pickedTag = '';
+
+function renderNameChips(){
+  const chips = document.getElementById('nameChips');
+  if(!chips) return;
+  chips.innerHTML = NAME_TAGS.map(t=>
+    `<button type="button" class="${t===pickedTag?'on':''}" data-name-tag="${t}">${t}</button>`).join('');
+}
+function openNameMask(){
+  pickedTag = '';
+  nameInput.value = '';
+  renderNameChips();
+  nameMask.classList.add('on');
+  setTimeout(()=>{ try{ nameInput.focus(); }catch(e){} }, 60);
+}
+function closeNameMask(){ nameMask.classList.remove('on'); }
+
+/* 保存一桌新起的名字：生成 id，放进今天的列表 */
+function saveDraftName(raw){
+  const name = String(raw || '').trim();
+  if(!name){ toast('先给这桌起个名字吧'); return; }
+  const id = 't' + Date.now().toString(36) + (++mealSeq);
+  state.todayMeals.push({ id, name, plan: state.plan.slice() });
+  state.manual.forEach(m=>{ if(m.mealKey==='today') m.mealKey = id; });
+  state.editingMeal = null;
+  state.confirmed = true;
+  clearChecked('today');
+  closeNameMask();
+  refreshConfirm();
+  renderMeals();
+}
+
+/* 调整中的桌：直接放回原名，不再弹起名弹框 */
+function confirmEdit(){
+  const e = state.editingMeal;
+  if(!e) return;
+  state.todayMeals.splice(Math.min(e.index, state.todayMeals.length), 0, { id: e.id, name: e.name, plan: state.plan.slice() });
+  state.manual.forEach(m=>{ if(m.mealKey==='today') m.mealKey = e.id; });
+  state.editingMeal = null;
+  state.confirmed = true;
+  clearChecked('today');
+  clearChecked(e.id);
+  refreshConfirm();
+  renderMeals();
+  toast(`已放回「${e.name}」这桌`);
+}
+
+nameMask.addEventListener('click', e=>{
+  if(e.target===nameMask){ closeNameMask(); return; }
+  const tag = e.target.closest('[data-name-tag]');
+  if(tag){
+    pickedTag = tag.dataset.nameTag;
+    nameInput.value = pickedTag;
+    renderNameChips();
+    try{ nameInput.focus(); }catch(err){}
+    return;
+  }
+  if(e.target.closest('#nameCancel')){ closeNameMask(); return; }
+  if(e.target.closest('#nameSave')){ saveDraftName(nameInput.value || pickedTag); }
+});
+nameInput.addEventListener('input', ()=>{
+  if(pickedTag && nameInput.value !== pickedTag){
+    pickedTag = '';
+    renderNameChips();
+  }
+});
+nameInput.addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ saveDraftName(nameInput.value || pickedTag); }
+});
+
+document.getElementById('newTable').addEventListener('click', ()=>{
+  const used = state.todayMeals.flatMap(t=>t.plan);
+  state.plan = recommend(state.dishes, used);
+  state.editingMeal = null;
+  state.confirmed = false;
+  clearChecked('today');
+  renderPlan();
+  const scr = document.querySelector('.screen.active');
+  if(scr) scr.scrollTop = 0;
+});
+
+/* ================= 人数设置 ================= */
+const mask = document.getElementById('mask');
+
+document.getElementById('openSheet').addEventListener('click', ()=>{ mask.classList.add('on'); });
+mask.addEventListener('click', e=>{ if(e.target===mask) mask.classList.remove('on'); });
+
+mask.querySelectorAll('[data-step]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const k = b.dataset.step;
+    if(k==='people+'){ state.people = Math.min(8, state.people+1); if(state.autoDish) state.dishes = Math.min(8, state.people+1); }
+    if(k==='people-'){ state.people = Math.max(1, state.people-1); if(state.autoDish) state.dishes = Math.max(2, state.people+1); }
+    if(k==='dish+'){ state.dishes = Math.min(8, state.dishes+1); state.autoDish = false; }
+    if(k==='dish-'){ state.dishes = Math.max(2, state.dishes-1); state.autoDish = false; }
+    document.getElementById('pNum').textContent = state.people;
+    document.getElementById('dNum').textContent = state.dishes;
+    document.getElementById('sheetHint').textContent =
+      `${state.people} 人一般 ${state.dishes} 道：` + composeHint(state.dishes);
+  });
+});
+
+document.getElementById('sheetOk').addEventListener('click', ()=>{
+  state.plan = recommend(state.dishes, state.todayMeals.flatMap(t=>t.plan));
+  planChanged();
+  renderPlan();
+  mask.classList.remove('on');
+});
+
+/* ================= 食谱库 ================= */
+const recipeList = document.getElementById('recipeList');
+
+function renderRecipes(){
+  const items = R.filter(r =>
+    (state.cuisine==='全部' || r.c===state.cuisine) &&
+    (state.type==='全部' || r.cat===state.type || r.tags.includes(state.type))
+  );
+  recipeList.innerHTML = items.length ? items.map(r=>{
+    const picked = state.picked.includes(r.id);
+    return `
+    <div class="row ${picked?'picked':''}" data-open="${r.id}">
+      <div class="dish-emoji ${TONE[r.t]}">${r.e}</div>
+      <div class="row-main">
+        <div class="dish-line"><h3>${r.n}</h3><span class="cuisine">${r.c}</span></div>
+        <p>${r.d}</p>
+        <div class="dish-sub">${r.cat} · ${r.tags[0]} · ${r.m} 分钟</div>
+      </div>
+      ${state.pick ? `<div class="pick-dot ${picked?'on':''}">${picked?'✓':''}</div>` : '<div class="arrow">›</div>'}
+    </div>`;
+  }).join('')
+    : `<p style="color:#B3A897;font-size:13px;text-align:center;padding:44px 0">这个组合下还没有菜<br><span style="font-size:11.5px">去后台补两道吧</span></p>`;
+  document.getElementById('listCount').textContent = `共 ${items.length} 道 · 会一直在长`;
+  renderPickbar();
+}
+
+document.getElementById('cuisineChips').addEventListener('click', e=>{
+  const b = e.target.closest('[data-cuisine]'); if(!b) return;
+  state.cuisine = b.dataset.cuisine;
+  document.querySelectorAll('#cuisineChips button').forEach(x=>x.classList.toggle('on', x===b));
+  renderRecipes();
+});
+document.getElementById('typeChips').addEventListener('click', e=>{
+  const b = e.target.closest('[data-type]'); if(!b) return;
+  state.type = b.dataset.type;
+  document.querySelectorAll('#typeChips button').forEach(x=>x.classList.toggle('on', x===b));
+  renderRecipes();
+});
+recipeList.addEventListener('click', e=>{
+  const row = e.target.closest('[data-open]');
+  if(!row) return;
+  const id = row.dataset.open;
+  if(state.pick){
+    state.picked = state.picked.includes(id) ? state.picked.filter(x=>x!==id) : [...state.picked, id];
+    renderRecipes();
+  } else {
+    openDetail(R.find(x=>x.id===id));
+  }
+});
+
+/* ================= 自由搭配（配一桌） ================= */
+function enterPick(hint){
+  state.pick = true;
+  state.picked = [];
+  go('recipes');
+  renderRecipes();
+}
+
+function exitPick(){
+  state.pick = false;
+  state.picked = [];
+  renderPickbar();
+  renderRecipes();
+}
+
+function renderPickbar(){
+  const bar = document.getElementById('pickbar');
+  bar.classList.toggle('on', state.pick && screens.some(s=>s.classList.contains('active') && s.dataset.screen==='recipes'));
+  if(!state.pick) return;
+  document.getElementById('pickCount').textContent = `已选 ${state.picked.length} 道`;
+  document.getElementById('pickHint').textContent = state.picked.length ? composeLabel(state.picked) : '点菜名勾选，可多选';
+  const noSel = state.picked.length === 0;
+  document.getElementById('pickAdd').disabled = noSel;
+  document.getElementById('pickReplace').disabled = noSel;
+  document.getElementById('pickAdd').textContent = state.picked.length ? `加入今天这桌（${state.picked.length}）` : '加入今天这桌';
+}
+
+document.getElementById('pickToggle').addEventListener('click', ()=>{
+  if(state.pick) exitPick(); else enterPick('compose');
+});
+document.getElementById('pickCancel').addEventListener('click', exitPick);
+document.getElementById('pickAdd').addEventListener('click', ()=>{
+  state.plan = [...new Set([...state.plan, ...state.picked])];
+  state.dishes = state.plan.length;
+  planChanged();
+  state.pick = false; state.picked = [];
+  renderPlan(); renderRecipes();
+  go('today');
+});
+document.getElementById('pickReplace').addEventListener('click', ()=>{
+  state.plan = [...state.picked];
+  state.dishes = state.plan.length;
+  planChanged();
+  state.pick = false; state.picked = [];
+  renderPlan(); renderRecipes();
+  go('today');
+});
+
+/* ================= 今天这桌 · 食材清单 / 做法 ================= */
+const listBody = document.getElementById('listBody');
+
+function ingCat(name){
+  if(/(肉|排骨|鸡|鸭|鱼|虾|蛋|肠)/.test(name)) return '肉蛋水产';
+  if(/(蒜|姜|葱|干辣椒|小米椒|剁椒|豆瓣酱|豆豉|花椒|生抽|老抽|盐|糖|醋|油|料酒|黄酒|淀粉|蚝油|枸杞|花椒粉|八角|香叶)/.test(name)) return '调料辅料';
+  return '蔬菜豆品';
+}
+
+function mergeQty(qtys){
+  const parsed = qtys.map(q=>{
+    const m = String(q).trim().match(/^(\d+(?:\.\d+)?)\s*([^\d\s].*)?$/);
+    return m ? {num: parseFloat(m[1]), unit: (m[2]||'').trim()} : null;
+  });
+  if(parsed.every(p=>p) && parsed.every(p=>p.unit===parsed[0].unit)){
+    const sum = parsed.reduce((a,p)=>a+p.num,0);
+    return sum + (parsed[0].unit ? ' ' + parsed[0].unit : '');
+  }
+  return [...new Set(qtys)].join(' + ');
+}
+
+function aggregateIngredients(plan){
+  const map = new Map();
+  (plan || state.plan).forEach(id=>{
+    const r = R.find(x=>x.id===id);
+    if(!r) return;
+    r.ing.forEach(([name, qty])=>{
+      if(!map.has(name)) map.set(name, {name, qtys: [], dishes: []});
+      const it = map.get(name);
+      it.qtys.push(qty);
+      if(!it.dishes.includes(r.n)) it.dishes.push(r.n);
+    });
+  });
+  return [...map.values()];
+}
+
+/* 只清某一桌的勾选；不传则清空全部。历史桌的勾选不要被今天换菜/确认冲掉 */
+function clearChecked(mealKey){
+  if(!mealKey){ state.checked = {}; return; }
+  Object.keys(state.checked).forEach(k=>{
+    if(k === mealKey || k.startsWith(mealKey + '|')) delete state.checked[k];
+  });
+}
+
+/* 食材清单分组（已合并用量；手动加项进「其他」组） */
+function shopSections(meal){
+  const groups = {肉蛋水产: [], 蔬菜豆品: [], 调料辅料: []};
+  aggregateIngredients(meal.plan).forEach(it=>{
+    const key = meal.key + '|i:' + it.name;
+    groups[ingCat(it.name)].push({key, name: it.name, qty: mergeQty(it.qtys)});
+  });
+  const manual = meal.isToday
+    ? state.manual.map((m,i)=>({m,i})).filter(x=>x.m.mealKey===meal.key)
+        .map(x=>({key: meal.key + '|m:' + x.i, name: x.m.name, qty: '自己加的'}))
+    : [];
+  const sections = [];
+  Object.entries(groups).forEach(([g, items])=>{ if(items.length) sections.push({g, items}); });
+  if(manual.length) sections.push({g: '其他（自己加的）', items: manual});
+  return sections;
+}
+
+/* 复制用文本：只取未勾选（还没买）的项，按分组转成纯文本，可直接粘到微信 */
+function shopText(meal, sections, pending){
+  const title = meal.isToday
+    ? (meal.key === 'today' ? '今天这桌' : '今天 · ' + (meal.name || '这桌'))
+    : `${meal.month} ${meal.day} 日 · ${meal.name || '这桌'}`;
+  const lines = [`【食序】${title} · 待买食材 ${pending.length} 项`];
+  (sections || shopSections(meal)).forEach(sec=>{
+    const items = sec.items.filter(it=>!state.checked[it.key]);
+    if(!items.length) return;
+    lines.push(sec.g);
+    items.forEach(it=>{
+      const qty = it.qty && it.qty !== '自己加的' ? ' ' + it.qty : '';
+      lines.push('· ' + it.name + qty);
+    });
+  });
+  lines.push('—— 来自食序 Mealody');
+  return lines.join('\n');
+}
+
+function legacyCopy(text){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  }catch(err){ return false; }
+}
+
+/* 原型用浏览器剪贴板；实际小程序端换成 wx.setClipboardData */
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(()=>true).catch(()=>legacyCopy(text));
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+
+function openList(seg, meal){
+  if(seg) state.listSeg = seg;
+  if(meal) state.viewMeal = meal;
+  if(!state.viewMeal) state.viewMeal = todayMeal();
+  go('list');
+}
+
+function renderList(){
+  const seg = state.listSeg;
+  if(!state.viewMeal) state.viewMeal = todayMeal();
+  if(state.viewMeal.isToday){
+    if(state.viewMeal.key === 'today'){
+      state.viewMeal.plan = state.plan;
+    } else {
+      const t = state.todayMeals.find(x=>x.id===state.viewMeal.key);
+      if(t){ state.viewMeal.plan = t.plan; state.viewMeal.name = t.name; }
+    }
+  }
+  const meal = state.viewMeal;
+  const isToday = !!meal.isToday;
+
+  document.querySelectorAll('#listSeg button').forEach(b=>b.classList.toggle('on', b.dataset.seg===seg));
+  document.getElementById('listCompose').textContent = composeLabel(meal.plan);
+  document.getElementById('listTitle').textContent = isToday
+    ? (meal.key === 'today' ? '今天这桌' : '今天 · ' + (meal.name || '这桌'))
+    : `${meal.month} ${meal.day} 日 · ${meal.name || '这桌'}`;
+  document.getElementById('listFootnote').textContent = isToday
+    ? '选好了就回首页；点日期卡片可再回来'
+    : '点一下勾掉已买的；复制只带还没买的';
+
+  if(seg === 'ing'){
+    const sections = shopSections(meal);
+    const all = sections.flatMap(s=>s.items);
+    const pending = all.filter(it=>!state.checked[it.key]);
+    const doneCount = all.length - pending.length;
+    let html = `<p class="progress-row"><b>已备 ${doneCount}/${all.length}</b><span>点一下勾掉，买菜照着勾</span><button class="copy-btn" id="copyUnbought" ${pending.length ? '' : 'disabled'}>复制未买${pending.length ? ' ' + pending.length : ''}</button></p>`;
+
+    const cardHtml = items => `<div class="ing-card">${items.map(it=>`
+      <div class="ing-item ${state.checked[it.key] ? 'done' : ''}" data-check="${it.key}">
+        <span class="cb">${state.checked[it.key] ? '✓' : ''}</span>
+        <span class="nm">${it.name}</span>
+        <span class="qty">${it.qty}</span>
+      </div>`).join('')}</div>`;
+
+    sections.forEach(({g, items})=>{
+      html += `<div class="ing-group"><h4>${g}</h4>${cardHtml(items)}</div>`;
+    });
+    if(isToday){
+      html += `<div class="add-manual">
+          <input id="manualInput" placeholder="还要买点什么？比如 生姜" />
+          <button id="manualAdd">添加</button>
+        </div>`;
+    }
+    listBody.innerHTML = html;
+  } else {
+    const dishes = meal.plan.map(id=>R.find(x=>x.id===id)).filter(Boolean);
+    listBody.innerHTML = dishes.map(r=>`
+      <div class="steps-dish" data-open="${r.id}">
+        <h4>${r.e} ${r.n} <span class="cuisine">${r.c}</span></h4>
+        <div class="meta">${r.cat} · ${r.m} 分钟 · 约 1~2 餐 · 点卡片看详情 ›</div>
+        ${r.st.map((s,i)=>`<div class="step"><i>${i+1}</i><span>${s}</span></div>`).join('')}
+      </div>`).join('') || `<p style="color:#B3A897;font-size:13px;text-align:center;padding:40px 0">这一桌还是空的，先回首页点「换」或「+ 再加一道」</p>`;
+  }
+}
+
+document.getElementById('listSeg').addEventListener('click', e=>{
+  const b = e.target.closest('[data-seg]'); if(!b) return;
+  state.listSeg = b.dataset.seg;
+  renderList();
+});
+
+listBody.addEventListener('click', e=>{
+  const chk = e.target.closest('[data-check]');
+  if(chk){
+    const k = chk.dataset.check;
+    state.checked[k] = !state.checked[k];
+    renderList();
+    return;
+  }
+  if(e.target.closest('#manualAdd')){
+    addManual();
+    return;
+  }
+  if(e.target.closest('#copyUnbought')){
+    const meal = state.viewMeal;
+    if(!meal) return;
+    const sections = shopSections(meal);
+    const pending = sections.flatMap(s=>s.items).filter(it=>!state.checked[it.key]);
+    if(!pending.length){ toast('都买齐了，没有要复制的了'); return; }
+    const text = shopText(meal, sections, pending);
+    copyText(text).then(ok=>{
+      toast(ok ? `已复制 ${pending.length} 项待买食材，去微信粘贴发人吧` : '复制失败，请长按选择复制');
+    });
+    return;
+  }
+  const openEl = e.target.closest('[data-open]');
+  if(openEl){ openDetail(R.find(x=>x.id===openEl.dataset.open)); }
+});
+
+listBody.addEventListener('keydown', e=>{
+  if(e.target.id === 'manualInput' && e.key === 'Enter'){ addManual(); }
+});
+
+function addManual(){
+  const inp = document.getElementById('manualInput');
+  if(!inp) return;
+  const v = (inp.value || '').trim();
+  if(!v) return;
+  const mealKey = state.viewMeal ? state.viewMeal.key : 'today';
+  state.manual.push({name: v, mealKey});
+  renderList();
+  const inp2 = document.getElementById('manualInput');
+  if(inp2) inp2.focus();
+}
+
+/* ================= 我的：推荐设置 / 菜系 / 收藏 / 吃过的菜 ================= */
+function regenDraft(){
+  if(state.confirmed) return;   // 已选好的桌不动，从下一桌起按新设置推荐
+  state.plan = recommend(state.dishes, state.todayMeals.flatMap(t=>t.plan));
+  clearChecked('today');
+  renderPlan();
+}
+
+function renderPrefs(){
+  const pp = document.getElementById('prefPeople'); if(!pp) return;
+  pp.textContent = state.people;
+  document.getElementById('prefDishes').textContent = state.dishes;
+  document.getElementById('prefHint').textContent = `${state.people} 人一般 ${state.dishes} 道：` + composeHint(state.dishes);
+  document.getElementById('tasteChips').innerHTML = TASTE_OPTS.map(t=>
+    `<button class="${state.tastes.includes(t)?'on':''}" data-taste="${t}">${t}</button>`).join('');
+  document.getElementById('avoidChips').innerHTML = AVOID_OPTS.map(t=>
+    `<button class="${state.avoids.includes(t)?'on':''}" data-avoid="${t}">${t}</button>`).join('');
+  renderCuisinePrefs();
+}
+
+function renderCuisinePrefs(){
+  const el = document.getElementById('cuisinePrefChips'); if(!el) return;
+  el.innerHTML = ALL_CUISINES.map(c=>
+    `<button class="${state.cuisines.includes(c)?'on':''}" data-pref-cuisine="${c}">${c}菜</button>`).join('');
+  document.getElementById('cuisinePrefHint').textContent = state.cuisines.length
+    ? '只推荐：' + state.cuisines.map(c=>c+'菜').join('、') + '；没勾的菜系不会推荐。'
+    : '一个都没勾：全部菜系都参与推荐。';
+}
+
+function renderMeSummary(){
+  const set = (id,val)=>{ const el = document.getElementById(id); if(el) el.textContent = val; };
+  set('meSync', '仅本机');
+  const sum = document.getElementById('mePrefSummary');
+  if(sum) sum.textContent = `${state.people} 人 · ${state.dishes} 道` + (state.cuisines.length ? ' · ' + state.cuisines.map(c=>c+'菜').join('、') : '');
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(()=>t.classList.remove('on'), 2300);
+}
+
+function resetLocal(){
+  state.people = 3; state.dishes = 4; state.autoDish = true;
+  state.plan = []; state.confirmed = false; state.todayMeals = []; state.editingMeal = null;
+  state.checked = {}; state.manual = []; state.listSeg = 'ing'; state.viewMeal = null;
+  state.cuisine = '全部'; state.type = '全部'; state.pick = false; state.picked = [];
+  state.tastes = []; state.avoids = []; state.cuisines = [];
+  state.history = makeHistory();
+  state.plan = recommend(state.dishes, []);
+  document.querySelectorAll('#cuisineChips button').forEach(x=>x.classList.toggle('on', x.dataset.cuisine==='全部'));
+  document.querySelectorAll('#typeChips button').forEach(x=>x.classList.toggle('on', x.dataset.type==='全部'));
+  renderPlan();
+  renderRecipes();
+  renderMeSummary();
+  go('today');
+  toast('已清除本地数据（原型重置）');
+  showOnboard();
+}
+
+const prefsScreen = document.querySelector('.screen[data-screen="prefs"]');
+prefsScreen.addEventListener('click', e=>{
+  const step = e.target.closest('[data-pref-step]');
+  if(step){
+    const k = step.dataset.prefStep;
+    if(k==='people+'){ state.people = Math.min(8, state.people+1); if(state.autoDish) state.dishes = Math.min(8, state.people+1); }
+    if(k==='people-'){ state.people = Math.max(1, state.people-1); if(state.autoDish) state.dishes = Math.max(2, state.people+1); }
+    if(k==='dish+'){ state.dishes = Math.min(8, state.dishes+1); state.autoDish = false; }
+    if(k==='dish-'){ state.dishes = Math.max(2, state.dishes-1); state.autoDish = false; }
+    regenDraft(); renderPrefs(); renderMeSummary();
+    return;
+  }
+  const taste = e.target.closest('[data-taste]');
+  if(taste){
+    const t = taste.dataset.taste;
+    state.tastes = state.tastes.includes(t) ? state.tastes.filter(x=>x!==t) : [...state.tastes, t];
+    regenDraft(); renderPrefs(); renderMeSummary();
+    return;
+  }
+  const avoid = e.target.closest('[data-avoid]');
+  if(avoid){
+    const t = avoid.dataset.avoid;
+    state.avoids = state.avoids.includes(t) ? state.avoids.filter(x=>x!==t) : [...state.avoids, t];
+    regenDraft(); renderPrefs(); renderMeSummary();
+    return;
+  }
+  const cu = e.target.closest('[data-pref-cuisine]');
+  if(cu){
+    const c = cu.dataset.prefCuisine;
+    state.cuisines = state.cuisines.includes(c) ? state.cuisines.filter(x=>x!==c) : [...state.cuisines, c];
+    regenDraft(); renderPrefs(); renderMeSummary();
+  }
+});
+
+document.querySelector('.login-btn').addEventListener('click', ()=> toast('原型占位：微信登录后同步数据'));
+document.getElementById('syncLogin').addEventListener('click', ()=> toast('原型占位：微信登录后同步数据'));
+const clearMaskEl = document.getElementById('clearMask');
+document.getElementById('clearCell').addEventListener('click', ()=> clearMaskEl.classList.add('on'));
+clearMaskEl.addEventListener('click', e=>{ if(e.target===clearMaskEl) clearMaskEl.classList.remove('on'); });
+document.getElementById('clearCancel').addEventListener('click', ()=> clearMaskEl.classList.remove('on'));
+document.getElementById('clearOk').addEventListener('click', ()=>{ clearMaskEl.classList.remove('on'); resetLocal(); });
+
+/* ================= 详情 ================= */
+let current = null;
+function openDetail(r, from){
+  if(!r) return;
+  const cur = document.querySelector('.screen.active');
+  if(from) state.detailFrom = from;
+  else if(cur && cur.dataset.screen !== 'detail') state.detailFrom = cur.dataset.screen;
+  current = r;
+  const cover = document.getElementById('dCover');
+  cover.className = 'detail-cover ' + (COVER[r.t] || 'cover-red');
+  cover.innerHTML = `<span class="detail-hero" id="dHero">${r.e}</span><button class="back" id="backBtn">‹</button>`;
+  document.getElementById('backBtn').onclick = ()=> go(state.detailFrom || 'recipes');
+  document.getElementById('dName').innerHTML = `${r.n} <span class="cuisine">${r.c}</span>`;
+  document.getElementById('dDesc').textContent = r.d;
+  document.getElementById('dTime').textContent = r.m;
+  document.getElementById('dLevel').textContent = r.lv;
+  document.getElementById('dCat').textContent = r.cat;
+  document.getElementById('dIng').innerHTML = r.ing.map(([a,b])=>`<div><span>${a}</span><i>${b}</i></div>`).join('');
+  document.getElementById('dSteps').innerHTML = r.st.map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('dTip').textContent = r.tp;
+  const cta = document.getElementById('dCta');
+  const inPlan = state.plan.includes(r.id);
+  cta.textContent = inPlan ? '已在这桌里 ✓' : '加进今天这桌';
+  cta.classList.toggle('done', inPlan);
+  cta.onclick = ()=>{
+    if(!state.plan.includes(r.id)){
+      state.plan.push(r.id);
+      state.dishes = state.plan.length;
+      planChanged();
+      renderPlan();
+      cta.textContent = '已在这桌里 ✓';
+      cta.classList.add('done');
+    }
+    setTimeout(()=>go('today'), 650);
+  };
+  go('detail');
+}
+
+/* ================= 路由 ================= */
+const screens = [...document.querySelectorAll('.screen')];
+const tabs = [...document.querySelectorAll('.tab')];
+const notes = [...document.querySelectorAll('.notes-body')];
+const railBtns = [...document.querySelectorAll('.rail nav button')];
+const tabbar = document.getElementById('tabbar');
+
+function go(name){
+  if(name!=='recipes' && state.pick){ state.pick = false; state.picked = []; }
+  const noteName = SECONDARY.includes(name) ? 'sub' : name;
+  screens.forEach(s=>s.classList.toggle('active', s.dataset.screen===name));
+  notes.forEach(n=>n.hidden = n.dataset.notes!==noteName);
+  railBtns.forEach(b=>b.classList.toggle('on', b.dataset.go===name));
+  tabs.forEach(t=>t.classList.toggle('on', t.dataset.go===name));
+  tabbar.classList.toggle('hide', name==='detail' || name==='list' || name==='post' || SECONDARY.includes(name));
+  document.getElementById('detailCta').classList.toggle('on', name==='detail');
+  if(name==='list') renderList();
+  if(name==='prefs') renderPrefs();
+  if(name==='me') renderMeSummary();
+  renderPickbar();
+  document.querySelectorAll('.screen.active').forEach(s=>s.scrollTop=0);
+}
+
+document.addEventListener('click', e=>{
+  const goEl = e.target.closest('[data-go]');
+  if(!goEl) return;
+  if(goEl.dataset.go === 'detail'){ openDetail(current || R[0]); }
+  else if(goEl.dataset.go === 'post'){ openPost(currentPost ? currentPost.id : 'p-hunan'); }
+  else go(goEl.dataset.go);
+});
+
+/* ================= 说明面板 ================= */
+const notesEl = document.getElementById('notes');
+document.getElementById('hideNotes').onclick = ()=>{
+  notesEl.classList.add('hide');
+  document.getElementById('showNotes').classList.add('on');
+};
+document.getElementById('showNotes').onclick = ()=>{
+  notesEl.classList.remove('hide');
+  document.getElementById('showNotes').classList.remove('on');
+};
+
+/* ================= 首页轮播 / 公告栏 ================= */
+/* 帖子：由后台管理创作与发布；首页轮播图只是它们的宣传入口 */
+const POSTS = [
+  { id:'p-hunan', emoji:'🌶', kicker:'湘味 · 饮食文化', title:'湖南人的下饭哲学', sub:'一桌菜，先把米饭管够',
+    cover:'linear-gradient(135deg,#7A3B2A 0%,#C25A3A 62%,#E2A36B 100%)',
+    meta:'食序编辑部 · 12-19 · 后台创作',
+    lead:'在湖南，判断一道菜好不好，先看它下不下饭。',
+    sections:[
+      { h:'一桌湘菜，辣椒是主角', ps:['青椒、剁椒、干辣椒、小米椒——同一桌菜里，辣椒换着形态出场：有的是主味，有的是底味，有的只负责提一口香气。','辣不是目的，是让米饭多吃一碗的理由。'] },
+      { h:'下饭的三条朴素道理', ps:['一是咸鲜打底，二是油香要足，三是口感要有对比：脆的、软的、糯的轮着来。','所以一桌湘菜不用多复杂，一荤一素一汤，就能把一顿饭吃得踏实。'] }
+    ],
+    steps:['一个辣味荤菜压桌：辣椒炒肉 / 蒜苗炒腊肉','一个素菜兜底：手撕包菜 / 擂钵茄子','一个汤收尾：冬瓜排骨汤'],
+    dishes:['x1','x2','x3','x7'] },
+  { id:'p-chili', emoji:'🍳', kicker:'一道菜 · 做法', title:'辣椒炒肉的做法', sub:'湖南人的下饭菜第一名，青椒煸出虎皮香',
+    cover:'linear-gradient(135deg,#8A3A22 0%,#C9583A 60%,#E8A25E 100%)',
+    meta:'食序编辑部 · 12-18 · 后台创作',
+    lead:'辣椒炒肉看着简单，成败全在青椒那一步。',
+    sections:[
+      { h:'选料与切配', ps:['五花肉切薄片，青椒斜切段，蒜切片；豆豉一小把提前备好。','肉片可以带一点肥，煸出来的油才香。'] }
+    ],
+    steps:['锅里不放油，先把青椒干煸到起虎皮，盛出备用','下五花肉片煸出油，加蒜片和豆豉炒香','倒回青椒，调盐和生抽，大火翻匀出锅','青椒一定要干煸出虎皮，香气才够'],
+    dishes:['x1','x5'] },
+  { id:'p-soup', emoji:'🍲', kicker:'时令 · 大雪', title:'天冷了，今天来一锅热的', sub:'冬瓜排骨汤、番茄牛腩都在菜库里',
+    cover:'linear-gradient(135deg,#2F3A3A 0%,#4A5550 55%,#8A7B62 100%)',
+    meta:'食序编辑部 · 12-15 · 后台创作',
+    lead:'大雪之后，餐桌上最让人安心的就是一口热汤。',
+    sections:[
+      { h:'汤不用复杂', ps:['冬瓜排骨汤、番茄牛腩、萝卜羊肉汤，都是这个时节的好选择。','汤负责暖胃，一桌里给汤留个位置，整顿饭的节奏就慢下来了。'] }
+    ],
+    steps:['排骨冷水下锅焯水，冲净浮沫','加姜片和足量水，小火炖 40 分钟','下冬瓜块再炖 15 分钟，调盐撒枸杞'],
+    dishes:['x7','x13'] }
+];
+const CAROUSEL = POSTS.map(p=>({ emoji:p.emoji, kicker:p.kicker, title:p.title, sub:p.sub, postId:p.id }));
+let carIdx = 0, carTimer = null;
+function renderCarousel(){
+  const track = document.getElementById('carouselTrack');
+  const dots = document.getElementById('carouselDots');
+  if(!track) return;
+  track.innerHTML = CAROUSEL.map((c,i)=>`<div class="carousel-slide ${i===carIdx?'on':''}" data-car="${i}">
+      <span class="c-emoji">${c.emoji}</span>
+      <div class="c-main">
+        <span class="c-k">${c.kicker}</span>
+        <div class="c-title">${c.title}</div>
+        <div class="c-sub">${c.sub}</div>
+      </div>
+    </div>`).join('');
+  if(dots) dots.innerHTML = CAROUSEL.map((_,i)=>`<i class="${i===carIdx?'on':''}" data-cdot="${i}"></i>`).join('');
+}
+function startCarousel(){
+  clearInterval(carTimer);
+  carTimer = setInterval(()=>{ carIdx = (carIdx+1) % CAROUSEL.length; renderCarousel(); }, 4200);
+}
+function syncRecipeChips(){
+  document.querySelectorAll('#cuisineChips button').forEach(x=>x.classList.toggle('on', x.dataset.cuisine===state.cuisine));
+  document.querySelectorAll('#typeChips button').forEach(x=>x.classList.toggle('on', x.dataset.type===state.type));
+}
+let currentPost = null;
+function openPost(id){
+  const p = POSTS.find(x=>x.id===id) || POSTS[0];
+  currentPost = p;
+  const body = document.getElementById('postBody');
+  if(!body) return;
+  body.innerHTML = `<div class="post-cover" style="background:${p.cover}">
+      <span class="post-emoji">${p.emoji}</span>
+      <div class="post-kicker">${p.kicker}</div>
+      <h2 class="post-title">${p.title}</h2>
+      <div class="post-sub">${p.sub}</div>
+      <div class="post-meta">${p.meta}</div>
+    </div>
+    <div class="post-body">
+      <p class="post-lead">${p.lead}</p>
+      ${p.sections.map(s=>`<h4>${s.h}</h4>${s.ps.map(t=>`<p>${t}</p>`).join('')}`).join('')}
+      ${p.steps ? `<h4>${p.id==='p-hunan' ? '一桌怎么搭' : '做法要点'}</h4><div class="post-steps">${p.steps.map((s,i)=>`<div class="post-step"><i>${i+1}</i><span>${s}</span></div>`).join('')}</div>` : ''}
+      ${p.dishes && p.dishes.length ? `<h4>相关菜谱</h4><div class="post-dishes">${p.dishes.map(rid=>{
+        const r = R.find(x=>x.id===rid); if(!r) return '';
+        return `<div class="post-dish" data-post-dish="${r.id}"><span class="pe">${r.e}</span><div><b>${r.n}</b> <span class="cuisine">${r.c}</span><br><span>${r.cat} · ${r.m} 分钟 · 看做法 ›</span></div></div>`;
+      }).join('')}</div>` : ''}
+      <p class="post-note">帖子由后台管理创作与发布 · 轮播图是它的入口</p>
+    </div>`;
+  go('post');
+  document.querySelector('.screen[data-screen="post"]').scrollTop = 0;
+}
+document.getElementById('postBody').addEventListener('click', e=>{
+  const d = e.target.closest('[data-post-dish]');
+  if(!d) return;
+  openDetail(R.find(x=>x.id===d.dataset.postDish), 'post');
+});
+document.getElementById('carouselTrack').addEventListener('click', e=>{
+  const s = e.target.closest('[data-car]'); if(!s) return;
+  const c = CAROUSEL[+s.dataset.car] || {};
+  if(c.postId) openPost(c.postId);
+});
+document.getElementById('carouselDots').addEventListener('click', e=>{
+  const d = e.target.closest('[data-cdot]'); if(!d) return;
+  carIdx = +d.dataset.cdot; renderCarousel(); startCarousel();
+});
+
+const NOTICES = [
+  { pin:true, date:'12-19', title:'菜谱库更新', text:'新增徽菜「臭鳜鱼」等 3 道菜，后台已同步到食谱库。' },
+  { pin:false, date:'12-18', title:'功能上线', text:'今天这桌支持「调整 / 取消」；一天最多中餐、晚餐两桌，调整后直接放回原位。' },
+  { pin:false, date:'12-15', title:'节气提醒', text:'大雪已过，天冷多喝汤；今天这桌会给汤品留个位置。' },
+  { pin:false, date:'12-12', title:'系统维护', text:'12 月 20 日 02:00–02:30 进行后台维护，期间推荐可能略慢，不影响已有数据。' }
+];
+function renderNoticeBar(){
+  const el = document.getElementById('noticeText'); if(!el) return;
+  const top = NOTICES.find(n=>n.pin) || NOTICES[0];
+  el.textContent = top ? top.title + '：' + top.text : '';
+}
+function renderNoticeList(){
+  const el = document.getElementById('noticeList'); if(!el) return;
+  el.innerHTML = NOTICES.map(n=>`<div class="notice-item">
+      <div class="ni-top"><b>${n.title}</b>${n.pin?'<span class="ni-pin">置顶</span>':''}<span class="ni-date">${n.date}</span></div>
+      <p>${n.text}</p>
+    </div>`).join('');
+}
+document.getElementById('noticeBar').addEventListener('click', ()=>{
+  renderNoticeList(); document.getElementById('noticeMask').classList.add('on');
+});
+document.getElementById('noticeClose').addEventListener('click', ()=> document.getElementById('noticeMask').classList.remove('on'));
+document.getElementById('noticeMask').addEventListener('click', e=>{ if(e.target.id==='noticeMask') e.target.classList.remove('on'); });
+
+/* ================= 首次进入（视为注册）的推荐设置引导 ================= */
+const obMask = document.getElementById('onboardMask');
+function renderObChips(){
+  document.getElementById('obTasteChips').innerHTML = TASTE_OPTS.map(t=>
+    `<button class="${state.tastes.includes(t)?'on':''}" data-ob-taste="${t}">${t}</button>`).join('');
+  document.getElementById('obAvoidChips').innerHTML = AVOID_OPTS.map(t=>
+    `<button class="${state.avoids.includes(t)?'on':''}" data-ob-avoid="${t}">${t}</button>`).join('');
+  document.getElementById('obCuisineChips').innerHTML = ALL_CUISINES.map(c=>
+    `<button class="${state.cuisines.includes(c)?'on':''}" data-ob-cuisine="${c}">${c}菜</button>`).join('');
+  document.getElementById('obPeople').textContent = state.people;
+  document.getElementById('obDishes').textContent = state.dishes;
+  document.getElementById('obHint').textContent = `${state.people} 人一般 ${state.dishes} 道：` + composeHint(state.dishes);
+}
+function showOnboard(){
+  obMask.classList.add('on');
+  renderObChips();
+}
+obMask.addEventListener('click', e=>{
+  const step = e.target.closest('[data-ob-step]');
+  if(step){
+    const k = step.dataset.obStep;
+    if(k==='people+'){ state.people = Math.min(8, state.people+1); if(state.autoDish) state.dishes = Math.min(8, state.people+1); }
+    if(k==='people-'){ state.people = Math.max(1, state.people-1); if(state.autoDish) state.dishes = Math.max(2, state.people+1); }
+    if(k==='dish+'){ state.dishes = Math.min(8, state.dishes+1); state.autoDish = false; }
+    if(k==='dish-'){ state.dishes = Math.max(2, state.dishes-1); state.autoDish = false; }
+    renderObChips();
+    return;
+  }
+  const t = e.target.closest('[data-ob-taste]');
+  if(t){ const v = t.dataset.obTaste; state.tastes = state.tastes.includes(v) ? state.tastes.filter(x=>x!==v) : [...state.tastes, v]; renderObChips(); return; }
+  const a = e.target.closest('[data-ob-avoid]');
+  if(a){ const v = a.dataset.obAvoid; state.avoids = state.avoids.includes(v) ? state.avoids.filter(x=>x!==v) : [...state.avoids, v]; renderObChips(); return; }
+  const c = e.target.closest('[data-ob-cuisine]');
+  if(c){ const v = c.dataset.obCuisine; state.cuisines = state.cuisines.includes(v) ? state.cuisines.filter(x=>x!==v) : [...state.cuisines, v]; renderObChips(); }
+});
+function closeOnboard(){
+  obMask.classList.remove('on');
+  state.plan = recommend(state.dishes, []);
+  state.confirmed = false; clearChecked();
+  renderPlan(); renderRecipes(); renderMeSummary();
+}
+document.getElementById('obSave').addEventListener('click', ()=>{
+  closeOnboard();
+  toast('已按你的口味开始推荐');
+});
+document.getElementById('obSkip').addEventListener('click', ()=>{
+  state.tastes = []; state.avoids = []; state.cuisines = [];
+  closeOnboard();
+  toast('已跳过：不选菜系，默认推荐全部菜系');
+});
+
+/* ================= 初始化 ================= */
+state.history = makeHistory();
+state.plan = recommend(state.dishes, []);
+renderPlan();
+renderRecipes();
+renderCarousel();
+startCarousel();
+renderNoticeBar();
+renderNoticeList();
+
+const h = location.hash.replace('#','');
+if(h==='detail') openDetail(R[0], 'recipes');
+else if(h==='sheet'){ go('today'); setTimeout(()=>mask.classList.add('on'), 120); }
+else if(h==='compose'){
+  enterPick('compose');
+  state.picked=[R[0].id, R[1].id];
+  renderRecipes();
+  document.querySelector('.screen[data-screen="recipes"]').scrollTop = 0;
+  setTimeout(()=>{ window.scrollTo(0,0); document.querySelector('.screen[data-screen="recipes"]').scrollTop = 0; }, 50);
+}
+else if(h==='list') openList('ing');
+else if(h==='steps'){ state.listSeg = 'steps'; openList('steps'); }
+else if(h==='slot'){ go('today'); openNameMask(); }
+else if(h==='twotables'){
+  saveDraftName('中餐');
+  state.plan = recommend(state.dishes, state.todayMeals.flatMap(t=>t.plan));
+  saveDraftName('晚餐');
+  renderPlan();
+}
+else if(h==='chosen'){ saveDraftName('中餐'); }
+else if(h==='post') openPost('p-hunan');
+else if(h==='post2') openPost('p-chili');
+else if(h==='post3') openPost('p-soup');
+else if(h==='prefs') go('prefs');
+else if(h==='about') go('about');
+else if(h==='ob'){ go('today'); showOnboard(); }
+else if(h==='notice'){ go('today'); renderNoticeList(); document.getElementById('noticeMask').classList.add('on'); }
+else if(h==='clear'){ go('me'); setTimeout(()=>document.getElementById('clearMask').classList.add('on'), 150); }
+else if(h==='detail') openDetail(R[0], 'recipes');
+else if(['today','recipes','me'].includes(h)) go(h);
+else setTimeout(showOnboard, 400);
+window.scrollTo(0, 0);
+</script>
+</body>
+</html>
