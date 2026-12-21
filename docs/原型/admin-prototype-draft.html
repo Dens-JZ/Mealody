@@ -9,10 +9,33 @@
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);min-height:100vh}
   input,select,textarea{font:inherit}
-  .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .login-card{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 26px;box-shadow:0 8px 28px rgba(46,42,36,.06)}
-  .login-card h1{margin:0 0 6px;font-size:20px}
-  .login-card p{margin:0 0 20px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .login{min-height:100vh;display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(360px,.95fr);background:var(--bg)}
+  .login-visual{
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:40px 36px 48px;background:
+      radial-gradient(520px 280px at 20% 12%, #fff9f0 0%, transparent 62%),
+      radial-gradient(420px 260px at 88% 92%, #ead9c4 0%, transparent 58%), #efe6d8;
+  }
+  .login-brand{align-self:flex-start;margin:0 0 18px 8%;font-size:12px;letter-spacing:.22em;color:var(--muted)}
+  .login-brand b{display:block;margin-top:6px;font-size:28px;letter-spacing:.04em;color:var(--ink);font-weight:700}
+  .login-art{width:min(540px,96%);height:auto;display:block}
+  .login-slogan{margin:18px 6% 0;max-width:460px;align-self:flex-start;font-size:22px;line-height:1.5;color:var(--ink);font-weight:650}
+  .login-slogan span{display:block;margin-top:8px;font-size:13px;font-weight:400;color:var(--muted);line-height:1.7}
+  .login-panel{display:flex;align-items:center;justify-content:center;padding:48px 40px;background:var(--bg)}
+  .login-card{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:40px 36px;box-shadow:0 8px 28px rgba(46,42,36,.06)}
+  .login-card h1{margin:0 0 8px;font-size:26px}
+  .login-card p{margin:0 0 26px;font-size:13.5px;color:var(--muted);line-height:1.65}
+  .login-card .fld{margin-bottom:18px}
+  .login-card .fld label{font-size:13.5px;margin-bottom:7px}
+  .login-card .fld input{padding:13px 14px;min-height:48px;font-size:15px;border-radius:10px}
+  .login-card .btn{min-height:48px;font-size:15px;margin-top:10px}
+  @media(max-width:900px){
+    .login{grid-template-columns:1fr}
+    .login-visual{padding:28px 20px 12px}
+    .login-brand,.login-slogan{margin-left:0;align-self:center;text-align:center}
+    .login-art{width:min(340px,100%)}
+    .login-panel{padding:20px 20px 40px}
+  }
   .fld{margin-bottom:14px}
   .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
   .fld input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -74,6 +97,7 @@
   .form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px}
   .foot-bar{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
   .draft-watermark{position:fixed;right:16px;bottom:16px;font-size:11px;color:#b3a897;background:rgba(255,253,248,.92);padding:8px 12px;border-radius:10px;border:1px dashed var(--line);max-width:300px;line-height:1.5}
+  @media(max-width:900px){.draft-watermark{top:8px;bottom:auto;right:8px;left:auto;max-width:168px}}
   .hidden{display:none!important}
   .ing-inline .line{display:grid;grid-template-columns:1fr 1fr 28px;gap:8px;margin-bottom:8px;align-items:center}
   .ing-inline input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
@@ -143,12 +167,78 @@
 <body>
 
 <section class="login" id="loginScreen">
-  <div class="login-card">
-    <h1>食序 · 运营后台</h1>
-    <p>AD4：单用户账号密码。原型任意密码点登录进入（对接后走真实 API）。</p>
-    <div class="fld"><label>账号</label><input id="loginUser" value="admin" autocomplete="username"></div>
-    <div class="fld"><label>密码</label><input id="loginPass" type="password" value="••••••" autocomplete="current-password"></div>
-    <button class="btn" type="button" id="loginBtn" style="width:100%;text-align:center;margin-top:6px">登录</button>
+  <div class="login-visual">
+    <div class="login-brand">MEALODY<b>食序</b></div>
+    <svg class="login-art" viewBox="0 0 540 460" role="img" aria-label="卡通食材与家常菜插画">
+      <rect x="78" y="36" width="168" height="118" rx="18" fill="#f7efe3" stroke="#e0d0b8" stroke-width="4"/>
+      <rect x="92" y="50" width="140" height="90" rx="10" fill="#dceaf0"/>
+      <circle cx="196" cy="74" r="12" fill="#f4d58a"/>
+      <path d="M92 112h140" stroke="#c5d7c0" stroke-width="10"/>
+      <ellipse cx="270" cy="392" rx="196" ry="28" fill="#e4d3be"/>
+      <path d="M78 318c18-46 366-46 384 0v28c-18 34-366 34-384 0z" fill="#c99562"/>
+      <ellipse cx="270" cy="318" rx="192" ry="58" fill="#e2b57d"/>
+      <ellipse cx="270" cy="308" rx="192" ry="54" fill="#efc992"/>
+      <ellipse cx="176" cy="292" rx="78" ry="28" fill="#f6f0e6"/>
+      <ellipse cx="176" cy="280" rx="78" ry="28" fill="#fffdf8" stroke="#efe4d4" stroke-width="3"/>
+      <ellipse cx="176" cy="274" rx="56" ry="18" fill="#f8f1e4"/>
+      <path d="M148 270c10-12 22-12 30 0 8-10 20-10 28 1 7-8 16-7 22 2" fill="none" stroke="#efe3cf" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="352" cy="286" rx="86" ry="30" fill="#f4ebe0"/>
+      <ellipse cx="352" cy="272" rx="86" ry="30" fill="#fffaf3" stroke="#efe4d4" stroke-width="3"/>
+      <ellipse cx="352" cy="266" rx="64" ry="20" fill="#c25a3a"/>
+      <circle cx="328" cy="260" r="10" fill="#6e8a58"/>
+      <circle cx="352" cy="270" r="9" fill="#87a06c"/>
+      <circle cx="376" cy="258" r="10" fill="#5d754c"/>
+      <ellipse cx="340" cy="258" rx="11" ry="7" fill="#efb08a"/>
+      <ellipse cx="366" cy="272" rx="10" ry="6" fill="#e09272"/>
+      <ellipse cx="268" cy="248" rx="58" ry="22" fill="#f7f0e6"/>
+      <ellipse cx="268" cy="236" rx="58" ry="22" fill="#fffdf8" stroke="#efe4d4" stroke-width="3"/>
+      <ellipse cx="268" cy="230" rx="42" ry="14" fill="#f1e2c4"/>
+      <circle cx="254" cy="228" r="5" fill="#d2ad72"/>
+      <circle cx="274" cy="234" r="4.5" fill="#c9a36a"/>
+      <circle cx="282" cy="224" r="3.5" fill="#e0c08a"/>
+      <path d="M248 206c6-16 8-16 12 0M266 202c6-18 8-18 12 0M284 208c5-14 7-14 10 0" fill="none" stroke="#efe6d6" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(58 214)">
+        <path d="M28 78c-18-28-8-62 18-76 14 20 14 50-2 76z" fill="#d4533a"/>
+        <path d="M42 10c4 12-2 22-12 26" fill="none" stroke="#5f7a4e" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="34" cy="48" rx="6" ry="10" fill="#ef8b72" opacity=".55"/>
+      </g>
+      <g transform="translate(430 196)">
+        <ellipse cx="36" cy="46" rx="32" ry="26" fill="#7ea066"/>
+        <ellipse cx="24" cy="40" rx="16" ry="12" fill="#97b67c"/>
+        <path d="M36 20c2-14 12-20 20-18" fill="none" stroke="#5d754c" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(86 348)">
+        <ellipse cx="38" cy="28" rx="34" ry="22" fill="#7b5aa8"/>
+        <ellipse cx="24" cy="22" rx="12" ry="9" fill="#9b7bc4"/>
+        <path d="M38 8c4-12 14-16 20-12" fill="none" stroke="#5d754c" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(392 352)">
+        <rect x="6" y="10" width="58" height="34" rx="10" fill="#f7f1e6" stroke="#eadcc8" stroke-width="3"/>
+        <rect x="14" y="18" width="42" height="18" rx="6" fill="#fffdf8"/>
+      </g>
+      <g transform="translate(214 368)">
+        <ellipse cx="24" cy="22" rx="22" ry="18" fill="#f4ead6" stroke="#e4d3b8" stroke-width="3"/>
+        <path d="M24 8c10 4 16 12 12 22" fill="none" stroke="#e0d0b4" stroke-width="3"/>
+      </g>
+      <g transform="translate(292 372)">
+        <ellipse cx="28" cy="20" rx="26" ry="16" fill="#e8c57a" stroke="#d4ae62" stroke-width="3"/>
+        <path d="M10 20c10-12 28-12 38 0" fill="none" stroke="#c9a05a" stroke-width="3"/>
+      </g>
+      <g transform="translate(148 372)">
+        <circle cx="16" cy="16" r="14" fill="#f0d7a8"/>
+        <circle cx="16" cy="16" r="6" fill="#e7c48a"/>
+      </g>
+    </svg>
+    <p class="login-slogan">今天吃什么，让食序帮你排好这一桌。<span>从食材、菜谱到公告轮播，后台把每一餐安排得清楚又安心。</span></p>
+  </div>
+  <div class="login-panel">
+    <div class="login-card">
+      <h1>食序 · 运营后台</h1>
+      <p>AD4：单用户账号密码。原型任意密码点登录进入（对接后走真实 API）。</p>
+      <div class="fld"><label>账号</label><input id="loginUser" value="admin" autocomplete="username"></div>
+      <div class="fld"><label>密码</label><input id="loginPass" type="password" value="••••••" autocomplete="current-password"></div>
+      <button class="btn" type="button" id="loginBtn" style="width:100%;text-align:center">登录</button>
+    </div>
   </div>
 </section>
 
