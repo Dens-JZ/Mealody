@@ -7,7 +7,8 @@
 <style>
   :root{--bg:#f4f2ed;--card:#fffdf8;--ink:#2e2a24;--muted:#8a8178;--line:#e7dfd2;--accent:#c25a3a;--accent-soft:#f5e3db}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);min-height:100vh}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding-top:44px}
+  .baseline-banner{position:fixed;left:0;right:0;top:0;z-index:50;background:#c25a3a;color:#fff9f0;font-size:13px;line-height:1.5;padding:10px 16px;text-align:center;font-weight:600}
   input,select,textarea{font:inherit}
   .login{min-height:100vh;display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(360px,.95fr);background:var(--bg)}
   .login-visual{
@@ -165,6 +166,7 @@
 </style>
 </head>
 <body>
+<div class="baseline-banner">原型仅参考交互 / 视觉，不是开发基线。后台登录以 10 为准：真实账号密码，不再使用「任意密码即可进入」。</div>
 
 <section class="login" id="loginScreen">
   <div class="login-visual">

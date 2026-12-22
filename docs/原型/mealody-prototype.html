@@ -584,6 +584,12 @@
     box-shadow:0 10px 28px rgba(46,42,36,.28);display:none;
   }
   .show-notes.on{display:block}
+  .baseline-banner{
+    position:fixed;left:0;right:0;top:0;z-index:40;
+    background:#C25A3A;color:#FFF9F0;font-size:13px;line-height:1.5;
+    padding:10px 16px;text-align:center;font-weight:600;
+  }
+  body{padding-top:64px}
 
   @media (max-width:1100px){
     body{flex-direction:column;gap:24px;align-items:center}
@@ -595,6 +601,7 @@
 </style>
 </head>
 <body>
+<div class="baseline-banner">原型仅参考交互 / 视觉，不是开发基线。登录与数据口径以 01 v0.26 为准：必须微信登录，用户数据只存服务器。旧文案「不登录也能用」已作废。</div>
 
 <div class="rail">
   <div class="brand">MEALODY<b>食序</b></div>
@@ -1007,7 +1014,7 @@
     <h4>03 · 我的</h4>
     <p>一级页面，<span class="k">P0</span>。它承担两件事：推荐设置、账号与同步。</p>
     <ul>
-      <li><b>1</b>顶部未登录态直接给「微信一键登录」，一句话说清好处（换手机不丢），<span class="k">不登录也能用全部核心功能</span>（D6）。</li>
+      <li><b>1</b>原型仍保留旧的「可不登录」演示。实现以 01 为准：<span class="k">必须微信登录</span>，未登录不能用核心功能，用户数据只存服务器。</li>
       <li><b>2</b><span class="k">推荐设置</span>：只有一个入口、一个二级页，里面把人数、每桌菜数、口味、忌口、菜系一次设完；改完立即生效。</li>
       <li><b>3</b>「我的收藏」「吃过的菜」已从 MVP 原型移出（定位是"今天吃什么"的决策助手，不是菜谱管家，详见需求文档 D24）；详情页的收藏按钮同步去掉。</li>
       <li><b>4</b>其他：同步状态、清除数据（二次确认后重置演示数据）、关于食序，也都有页面。</li>
