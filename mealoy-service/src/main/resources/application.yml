@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: mealoy-service
+  profiles:
+    active: @profileActive@
+
+  # 数据源：真实密码走环境变量，本机默认值只用于开发
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/mealoy?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# server 是顶层配置，不在 spring 下面；开发端口按 03 定 8080
+server:
+  port: 8578
