@@ -1,0 +1,21 @@
+<template>
+	<view>
+		<h2>这里是登录页</h2>
+		<button @click="enter">进入今日页（临时入口）</button>
+	</view>
+</template>
+
+<script setup>
+	function enter() {
+		uni.switchTab({
+			url: '/pages/index/index',
+			fail: (err) => {
+				console.error('switchTab 失败：', err)
+			}
+		})
+	}
+</script>
+
+<style>
+
+</style>

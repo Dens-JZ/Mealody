@@ -1,0 +1,22 @@
+<template>
+	<view>
+		<text class="page-title">这里是「我的」页</text>
+		<button @click="to">跳转</button>
+	</view>
+</template>
+
+<script setup>
+	function to() {
+		uni.navigateTo({
+			url: '/pages/recipe/recipe'
+		})
+	}
+</script>
+
+<style>
+	.page-title {
+		margin: 24px;
+		font-size: 16px;
+		color: #3d342c;
+	}
+</style>

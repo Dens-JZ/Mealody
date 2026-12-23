@@ -1,24 +1,16 @@
 <template>
 	<view>
-		<image class="logo" src="/static/logo.png"></image>
-		<text class="title">{{title}}</text>
+		<text class="page-title">这里是今日页</text>
 	</view>
 </template>
 
 <script setup>
-	const title = ref('Hello')
 </script>
 
 <style>
-	.logo {
-		height: 100px;
-		width: 100px;
-		margin: 100px auto 25px auto;
-	}
-
-	.title {
-		font-size: 18px;
-		color: #8f8f94;
-		text-align: center;
+	.page-title {
+		margin: 24px;
+		font-size: 16px;
+		color: #3d342c;
 	}
 </style>

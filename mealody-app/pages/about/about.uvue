@@ -1,0 +1,16 @@
+<template>
+	<view>
+		<text class="page-title">这里是关于</text>
+	</view>
+</template>
+
+<script setup>
+</script>
+
+<style>
+	.page-title {
+		margin: 24px;
+		font-size: 16px;
+		color: #3d342c;
+	}
+</style>
