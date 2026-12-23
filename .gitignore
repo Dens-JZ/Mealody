@@ -58,6 +58,7 @@ $RECYCLE.BIN/
 
 # ---------- 编辑器 / IDE ----------
 .idea/
+.openidea/
 .vscode/
 *.suo
 *.ntvs*
