@@ -1,9 +1,9 @@
-# mealoy-service · 后端服务需求文档
+# mealody-service · 后端服务需求文档
 
-- 状态：**定稿 v1.1**
-- 版本：v1.1
+- 状态：**定稿 v1.2**
+- 版本：v1.2
 - 更新日期：2026-12-23
-- 工程目录：`mealoy-service/`
+- 工程目录：`mealody-service/`
 - 依据：[01-需求文档](./01-需求文档.md) 定稿 v0.27、[03-技术选型](./03-技术选型.md)、[06-后台管理需求](./06-后台管理需求文档.md)、[12-数据字典](./12-数据字典与字段映射.md)、[13-追溯与验收](./13-需求追溯与验收用例.md)、[05-开发计划](./05-开发计划.md)
 
 > 产品口径以 01 为准。字段名以 12 为准。本文只规定后端要做成什么样。开发由你主导；Agent 只辅导，不代替你写业务代码。  
@@ -13,7 +13,7 @@
 
 ## 一、这个服务负责什么
 
-`mealoy-service` 是唯一后端。小程序和运营后台都只跟它说话。
+`mealody-service` 是唯一后端。小程序和运营后台都只跟它说话。
 
 它要同时提供三件事：
 
@@ -62,9 +62,9 @@
 建工程后按这个拆，便于你自己找代码：
 
 ```text
-mealoy-service/
+mealody-service/
   src/main/java/.../
-    MealoyApplication.java
+    MealodyApplication.java
     config/          Security、Redis、CORS、静态资源
     common/          统一响应、错误码、异常处理
     auth/            后台登录、小程序微信登录
@@ -413,7 +413,7 @@ body：`recommendId`、`recipeId`、当前桌 `recipeIds`。从该 SET 排除当
 ## 十、本机怎么跑通
 
 1. 安装 JDK 21、Maven、MySQL 8、Redis。
-2. 建库 `mealoy`，执行 `schema.sql`。
+2. 建库 `mealody`，执行 `schema.sql`。
 3. 配置环境变量：数据库、Redis、微信 AppId/Secret、后台初始账号。
 4. 启动后访问 `/api/admin/me`，未登录应 401。
 5. 执行 seed。节奏见下一节。
@@ -470,8 +470,9 @@ body：`recommendId`、`recipeId`、当前桌 `recipeIds`。从该 SET 排除当
 
 | 版本 | 日期 | 变更内容 |
 | --- | --- | --- |
-| v0.1 | 2026-12-21 | 初稿：按 01/03/06 写出 mealoy-service 的表、接口、鉴权与验收 |
+| v0.1 | 2026-12-21 | 初稿：按 01/03/06 写出 mealody-service 的表、接口、鉴权与验收 |
 | v0.2 | 2026-12-22 | 冲突改为可测的较新时间规则；字段改跟 12；补 seed 节奏与版权；验收补 409 |
 | v0.3 | 2026-12-22 | 推荐改到服务端；新增推荐 / 换菜接口和 Redis 候选集合 |
 | v1.0 | 2026-12-22 | 用户确认定稿 |
 | v1.1 | 2026-12-23 | 对齐 03 v1.4：开发期端口由 8080 改为 **8578**，正文第二节端口表按 8578 执行。另：工程采用 Maven profile（dev/prod）+ Spring profile 联动切换环境配置，属实现层，不改接口 |
+| v1.2 | 2026-12-23 | 修正拼写：工程目录与库名 mealoy → mealody；§三 包结构类名同步为 MealodyApplication |

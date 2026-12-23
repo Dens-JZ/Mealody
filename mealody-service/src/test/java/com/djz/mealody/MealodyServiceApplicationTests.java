@@ -1,10 +1,10 @@
-package com.djz.mealoy;
+package com.djz.mealody;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class MealoyServiceApplicationTests {
+class MealodyServiceApplicationTests {
 
 	@Test
 	void contextLoads() {

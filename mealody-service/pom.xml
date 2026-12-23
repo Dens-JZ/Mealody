@@ -10,8 +10,8 @@
 	</parent>
 
 
-	<groupId>com.djz.mealoy</groupId>
-	<artifactId>mealoy-service</artifactId>
+	<groupId>com.djz.mealody</groupId>
+	<artifactId>mealody-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<properties>
 		<java.version>21</java.version>

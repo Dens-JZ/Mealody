@@ -1,15 +1,15 @@
 -- =============================================================
--- 食序 Mealody · mealoy-service 建库脚本（M1.3）
--- 依据：09-mealoy-service需求文档 §四、12-数据字典与字段映射
+-- 食序 Mealody · mealody-service 建库脚本（M1.3）
+-- 依据：09-mealody-service需求文档 §四、12-数据字典与字段映射
 -- 约定：MySQL 8 / utf8mb4；时间存 UTC；软删用 deleted_at
 -- 执行：mysql -u root -p < schema.sql
 -- =============================================================
 
-CREATE DATABASE IF NOT EXISTS mealoy
+CREATE DATABASE IF NOT EXISTS mealody
     DEFAULT CHARACTER SET utf8mb4
     DEFAULT COLLATE utf8mb4_0900_ai_ci;
 
-USE mealoy;
+USE mealody;
 
 -- -------------------------------------------------------------
 -- 1. admin_user 后台账号（MVP 只有一行，初始账号由环境变量写入）

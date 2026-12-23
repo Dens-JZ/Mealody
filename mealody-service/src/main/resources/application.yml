@@ -3,6 +3,6 @@ server:
 
 spring:
   application:
-    name: mealoy-service
+    name: mealody-service
   profiles:
     active: @profileActive@

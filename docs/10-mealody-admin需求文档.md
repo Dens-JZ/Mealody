@@ -1,11 +1,11 @@
-# mealoy-admin · 运营后台需求文档
+# mealody-admin · 运营后台需求文档
 
-- 状态：**定稿 v1.1**
-- 版本：v1.1
+- 状态：**定稿 v1.2**
+- 版本：v1.2
 - 更新日期：2026-12-23
-- 工程目录：`mealoy-admin/`
+- 工程目录：`mealody-admin/`
 - 对照原型：`docs/原型/admin-prototype-draft.html`（v0.9，只参考交互和视觉）
-- 依据：[06-后台管理需求文档](./06-后台管理需求文档.md)、[03-技术选型](./03-技术选型.md)、[09-mealoy-service需求文档](./09-mealoy-service需求文档.md)、[12-数据字典](./12-数据字典与字段映射.md)
+- 依据：[06-后台管理需求文档](./06-后台管理需求文档.md)、[03-技术选型](./03-技术选型.md)、[09-mealody-service需求文档](./09-mealody-service需求文档.md)、[12-数据字典](./12-数据字典与字段映射.md)
 
 > 后台给自己用。字段名以 12 为准。开发由你主导；Agent 只辅导。  
 > 本文与 09、11、12、13、14 一起构成开工基线。编码由你主导。
@@ -25,7 +25,7 @@
 ## 二、建议目录
 
 ```text
-mealoy-admin/
+mealody-admin/
   src/
     api/           封装 fetch，统一带 Cookie / 处理 401
     router/
@@ -134,8 +134,8 @@ mealoy-admin/
 
 ## 六、本机怎么跑
 
-1. 先启动 `mealoy-service`。
-2. `mealoy-admin` 里 `npm install`、`npm run dev`。
+1. 先启动 `mealody-service`。
+2. `mealody-admin` 里 `npm install`、`npm run dev`。
 3. 浏览器打开 `http://127.0.0.1:5173`。
 4. 用环境变量里的后台账号登录。
 
@@ -168,3 +168,4 @@ mealoy-admin/
 | v0.2 | 2026-12-22 | 关联菜谱与配菜建议定为 P0；字段改跟 12；补 emoji 与验收 |
 | v1.0 | 2026-12-22 | 用户确认定稿 |
 | v1.1 | 2026-12-23 | 对齐 03 v1.4：后端开发端口改为 **8578**，正文第一节「代理访问 127.0.0.1:8080」按 8578 执行 |
+| v1.2 | 2026-12-23 | 修正拼写：工程目录 mealoy-admin → mealody-admin |

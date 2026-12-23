@@ -43,9 +43,9 @@
 Mealody/
 ├── README.md                 本文件
 ├── mealody-项目背景.md        命名由来、品牌含义与项目初衷
-├── mealoy-service/           后端服务（目录已建，代码未初始化）
-├── mealoy-admin/             后台管理端（目录已建，代码未初始化）
-├── mealoy-app/               小程序端（目录已建，代码未初始化）
+├── mealody-service/           后端服务（目录已建，代码未初始化）
+├── mealody-admin/             后台管理端（目录已建，代码未初始化）
+├── mealody-app/               小程序端（目录已建，代码未初始化）
 ├── docs/                     需求、协作、合规与原型
 │   ├── 00-索引.md            文档入口与项目状态
 │   ├── 01-需求文档.md
@@ -55,9 +55,9 @@ Mealody/
 │   ├── 06-后台管理需求文档.md
 │   ├── 07-小程序个人主体合规核对-v10.md
 │   ├── 08-小程序与后台原型对齐核对.md
-│   ├── 09-mealoy-service需求文档.md
-│   ├── 10-mealoy-admin需求文档.md
-│   ├── 11-mealoy-app需求文档.md
+│   ├── 09-mealody-service需求文档.md
+│   ├── 10-mealody-admin需求文档.md
+│   ├── 11-mealody-app需求文档.md
 │   ├── 12-数据字典与字段映射.md
 │   ├── 13-需求追溯与验收用例.md
 │   ├── 14-推荐算法.md
@@ -107,8 +107,8 @@ netlify deploy --prod
 
 | 平台 | 地址 |
 | --- | --- |
-| GitHub | https://github.com/Dens-JZ/Mealoy |
-| Gitee | https://gitee.com/deng-jinzhang/mealoy |
+| GitHub | https://github.com/Dens-JZ/Mealody |
+| Gitee | https://gitee.com/deng-jinzhang/mealody |
 
 本地默认远程：
 
