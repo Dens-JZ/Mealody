@@ -38,6 +38,7 @@
 					<text class="swap-btn" @click="swapAt(idx)">换</text>
 				</view>
 				<view class="rec-foot">
+					<text class="foot-link" @click="openDraftTable">看清单</text>
 					<text class="foot-link" @click="onAddOne">＋ 再加一道</text>
 					<text class="foot-link" @click="reshuffle">整桌重排</text>
 				</view>
@@ -219,10 +220,14 @@
 		}
 		if (d != null) {
 			// 已有草稿：直接展示，不重算
+			const sameDraft = draft.value != null && draft.value.id === d.id
 			draft.value = { id: d.id, updatedAt: d.updatedAt, name: d.name, sortIndex: d.sortIndex }
 			draftRecipes.value = d.recipes == null ? [] : d.recipes
 			avoidWarning.value = d.avoidWarning === true
-			recommendId.value = ''
+			// 同一张草稿（如从清单页返回）保留内存里的 recommendId；否则按记录恢复
+			if (!sameDraft) {
+				recommendId.value = recoMap[d.id] == null ? '' : recoMap[d.id]
+			}
 			// 草稿带名字 = 之前“调整”留下的：沿用原名原位置，不再弹命名框
 			if (d.name != null && d.name !== '') {
 				adjusting.value = { name: d.name, sortIndex: d.sortIndex == null ? 0 : d.sortIndex }
@@ -280,6 +285,10 @@
 				recoMap[t.id] = recommendId.value
 			}
 			busy.value = false
+			if (adjusting.value != null) {
+				// 调整中的桌换了菜/重排了 → 清单跟着重建（已勾自动项清空、手动项保留）
+				uni.showToast({ title: '清单已更新', icon: 'none' })
+			}
 			return t
 		}).catch((err : any) => {
 			busy.value = false
@@ -490,11 +499,17 @@
 	}
 
 	function openTable(t : any) {
-		// 清单 / 做法页在第 7 课实现，这里先带 id 进去占位
 		uni.navigateTo({ url: '/pages/table/table?id=' + t.id })
 	}
 
-	// 从设置页返回：偏好变了且今天还没有已选好的桌 → 按新设置重排（R8）
+	// 草稿也能先看清单（确认前可查看，不强制先确认）
+	function openDraftTable() {
+		if (draft.value == null) return
+		uni.navigateTo({ url: '/pages/table/table?id=' + draft.value.id })
+	}
+
+	// 从设置页/清单页返回：同步偏好与服务器上的今日桌（草稿的 updatedAt 可能已被清单页更新）；
+	// 偏好变了且今天还没有已选好的桌 → 按新设置重排（R8）
 	function refreshAfterBack() {
 		if (!ensureLogin()) return
 		fetchMe().then((me : any) => {
@@ -502,9 +517,12 @@
 			const changed = prefsSnap !== '' && snapOf(next) !== prefsSnap
 			prefs.value = next
 			prefsSnap = snapOf(next)
-			if (changed && todayConfirmed.value.length === 0) {
-				generate()
-			}
+			return fetchTables().then((tables : any[]) => {
+				applyTables(tables)
+				if (changed && todayConfirmed.value.length === 0) {
+					generate()
+				}
+			})
 		}).catch((e : any) => {})
 	}
 

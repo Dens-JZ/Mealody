@@ -1,16 +1,374 @@
 <template>
-	<view>
-		<text class="page-title">这里是今天这桌（清单 / 做法）</text>
+	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="loadPage">重试</button>
+		</view>
+
+		<view v-else class="content">
+			<!-- 顶部：日期/桌名 + 菜数（导航栏标题也会同步设置） -->
+			<view class="head-line">
+				<text class="head-title">{{ titleText }}</text>
+				<text class="head-sub">{{ recipes.length }} 道菜</text>
+			</view>
+
+			<!-- 页签：食材清单 / 做法步骤 -->
+			<view class="tabs">
+				<view class="tab" :class="{ 'tab-on': activeTab === 0 }" @click="activeTab = 0">
+					<text class="tab-text" :class="{ 'tab-text-on': activeTab === 0 }">食材清单</text>
+				</view>
+				<view class="tab" :class="{ 'tab-on': activeTab === 1 }" @click="activeTab = 1">
+					<text class="tab-text" :class="{ 'tab-text-on': activeTab === 1 }">做法步骤</text>
+				</view>
+			</view>
+
+			<!-- ========== 食材清单 ========== -->
+			<view v-if="activeTab === 0">
+				<view v-for="(g, gi) in groups" :key="g.name" class="group">
+					<text class="group-name">{{ g.name }}</text>
+					<view v-for="(it, ii) in g.items" :key="g.name + '-' + ii" class="item-row" @click="toggleItem(gi, ii)">
+						<view class="check" :class="{ 'check-on': it.checked === true }">
+							<text v-if="it.checked === true" class="check-mark">✓</text>
+						</view>
+						<text class="item-name" :class="{ 'item-done': it.checked === true }">{{ it.name }}</text>
+						<text class="item-amount" :class="{ 'item-done': it.checked === true }">{{ it.amount }}</text>
+					</view>
+				</view>
+				<view v-if="groups.length === 0" class="empty">
+					<text class="empty-text">这一桌还没有食材</text>
+				</view>
+
+				<!-- 手动加项（仅今天的桌，进「其他」分组） -->
+				<view v-if="isToday" class="add-row">
+					<input class="add-input name-input" type="text" placeholder="手动加项，如 垃圾袋" :value="newItemName" @input="onNewNameInput" />
+					<input class="add-input amount-input" type="text" placeholder="用量（可选）" :value="newItemAmount" @input="onNewAmountInput" />
+					<text class="add-btn" @click="addManualItem">添加</text>
+				</view>
+
+				<!-- 复制未买 -->
+				<view class="copy-area">
+					<button
+						class="copy-btn"
+						:class="{ 'copy-disabled': uncheckedCount === 0 }"
+						:disabled="uncheckedCount === 0"
+						@click="onCopy"
+					>
+						{{ uncheckedCount === 0 ? '全部买齐了' : '复制未买 ' + uncheckedCount }}
+					</button>
+				</view>
+			</view>
+
+			<!-- ========== 做法步骤 ========== -->
+			<view v-if="activeTab === 1">
+				<view v-for="r in recipes" :key="r.id" class="dish-card" @click="openRecipe(r)">
+					<view class="dish-emoji-box">
+						<text class="dish-emoji">{{ r.emoji ? r.emoji : '🍲' }}</text>
+					</view>
+					<view class="dish-main">
+						<text class="dish-name">{{ r.name }}</text>
+						<text class="dish-steps">{{ r.steps ? r.steps.length : 0 }} 步做法 · 点卡片看详情</text>
+					</view>
+					<text class="dish-arrow">›</text>
+				</view>
+				<view v-if="recipes.length === 0" class="empty">
+					<text class="empty-text">这一桌还没有菜</text>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
+	import { ensureLogin } from '@/common/auth.uts'
+	import { fetchTables, saveTable } from '@/common/table.uts'
+
+	const loading = ref(true)
+	const errorMsg = ref('')
+	const activeTab = ref(0)
+	const table = ref<any>(null)
+	const shopping = ref<any>({ groups: [] })
+	const groups = ref<any[]>([])
+	const recipes = ref<any[]>([])
+	const isToday = ref(false)
+	const titleText = ref('')
+	const dateLabel = ref('')
+	const uncheckedCount = ref(0)
+	const newItemName = ref('')
+	const newItemAmount = ref('')
+
+	let tableId = 0
+	let savingNow = false
+	let dirty = false
+
+	function todayStr() : string {
+		return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+	}
+
+	function fmtDateText(d : string) : string {
+		if (d == null || d.length < 10) return d
+		const mm = Number(d.slice(5, 7))
+		const dd = Number(d.slice(8, 10))
+		return mm + ' 月 ' + dd + ' 日'
+	}
+
+	function showErr(err : any, fallback : string) {
+		if (!(err && err.toasted)) {
+			uni.showToast({ title: (err && err.message) ? err.message : fallback, icon: 'none' })
+		}
+	}
+
+	function loadPage() {
+		if (!ensureLogin()) {
+			return
+		}
+		loading.value = true
+		errorMsg.value = ''
+		fetchTables().then((tables : any[]) => {
+			let found : any = null
+			for (const t of tables) {
+				if (t.id === tableId) {
+					found = t
+					break
+				}
+			}
+			if (found == null) {
+				loading.value = false
+				errorMsg.value = '这一桌不存在或已删除'
+				return
+			}
+			table.value = found
+			recipes.value = found.recipes == null ? [] : found.recipes
+			// 本地深拷贝一份清单，勾选/加项都改本地再整份写回服务器
+			if (found.shopping != null && found.shopping.groups != null) {
+				shopping.value = JSON.parse(JSON.stringify(found.shopping))
+			} else {
+				shopping.value = { groups: [] as any[] }
+			}
+			isToday.value = found.tableDate === todayStr()
+			dateLabel.value = fmtDateText(found.tableDate)
+			const dayLabel = isToday.value ? '今天' : dateLabel.value
+			titleText.value = dayLabel + ' · ' + (found.name ? found.name : '草稿')
+			uni.setNavigationBarTitle({ title: titleText.value })
+			refreshDerived()
+			loading.value = false
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	// 重新计算分组视图与未买数量
+	function refreshDerived() {
+		const gs : any[] = shopping.value.groups == null ? [] : shopping.value.groups
+		groups.value = gs
+		let n = 0
+		for (const g of gs) {
+			const items : any[] = g.items == null ? [] : g.items
+			for (const it of items) {
+				if (it.checked !== true) {
+					n++
+				}
+			}
+		}
+		uncheckedCount.value = n
+	}
+
+	// 勾选/取消勾选一项；写回服务器（多次连点排队串行，避免拿旧 updatedAt 撞 409）
+	function toggleItem(gi : number, ii : number) {
+		const g = groups.value[gi]
+		if (g == null) return
+		const it = g.items[ii]
+		if (it == null) return
+		it.checked = it.checked !== true
+		refreshDerived()
+		persistShopping()
+	}
+
+	function persistShopping() {
+		if (savingNow) {
+			dirty = true
+			return
+		}
+		savingNow = true
+		const payload : any = {
+			id: table.value.id,
+			tableDate: table.value.tableDate,
+			name: table.value.name,
+			status: table.value.status,
+			sortIndex: table.value.sortIndex,
+			recipeIds: table.value.recipeIds,
+			avoidWarning: table.value.avoidWarning,
+			shopping: shopping.value,
+			updatedAt: table.value.updatedAt
+		}
+		saveTable(payload).then((t : any) => {
+			savingNow = false
+			// 服务器返回新的 updatedAt，存下来供下次写入做冲突比较
+			table.value.updatedAt = t.updatedAt
+			if (dirty) {
+				dirty = false
+				persistShopping()
+			}
+		}).catch((err : any) => {
+			savingNow = false
+			dirty = false
+			if (err && err.code === 40901) {
+				uni.showToast({ title: '这一桌已在别处更新，已刷新', icon: 'none' })
+				loadPage()
+				return
+			}
+			showErr(err, '保存失败，请重试')
+		})
+	}
+
+	function onNewNameInput(e : any) {
+		newItemName.value = e.detail.value
+	}
+
+	function onNewAmountInput(e : any) {
+		newItemAmount.value = e.detail.value
+	}
+
+	// 手动加项：进「其他」分组（manual=true）
+	function addManualItem() {
+		const nm = newItemName.value.trim()
+		if (nm === '') {
+			uni.showToast({ title: '请输入要加的项', icon: 'none' })
+			return
+		}
+		const amt = newItemAmount.value.trim()
+		const gs : any[] = shopping.value.groups == null ? [] : shopping.value.groups
+		if (shopping.value.groups == null) {
+			shopping.value.groups = gs
+		}
+		let other : any = null
+		for (const g of gs) {
+			if (g.name === '其他') {
+				other = g
+				break
+			}
+		}
+		if (other == null) {
+			other = { name: '其他', items: [] as any[] }
+			gs.push(other)
+		}
+		let items : any[] = other.items == null ? [] : other.items
+		items.push({ name: nm, amount: amt, checked: false, manual: true })
+		other.items = items
+		newItemName.value = ''
+		newItemAmount.value = ''
+		refreshDerived()
+		persistShopping()
+	}
+
+	// 复制未买：只包含未勾选项，按分组转纯文本（D27 / R26）
+	function onCopy() {
+		if (uncheckedCount.value === 0) {
+			return
+		}
+		const gs : any[] = groups.value
+		const blocks : string[] = []
+		let count = 0
+		for (const g of gs) {
+			const items : any[] = g.items == null ? [] : g.items
+			const lines : string[] = []
+			for (const it of items) {
+				if (it.checked === true) continue
+				count++
+				lines.push('· ' + it.name + (it.amount ? ' ' + it.amount : ''))
+			}
+			if (lines.length > 0) {
+				blocks.push(g.name + '\n' + lines.join('\n'))
+			}
+		}
+		if (count === 0) {
+			return
+		}
+		const dayLabel = isToday.value ? '今天' : dateLabel.value
+		const tableName = table.value.name ? table.value.name : '这一桌'
+		let text = '【食序】' + dayLabel + ' · ' + tableName + ' · 待买食材 ' + count + ' 项'
+		for (const b of blocks) {
+			text = text + '\n' + b
+		}
+		text = text + '\n—— 来自食序 Mealody'
+		uni.setClipboardData({
+			data: text,
+			success: () => {
+				uni.showToast({ title: '已复制 ' + count + ' 项待买食材，去微信粘贴发人吧', icon: 'none' })
+			},
+			fail: (err : any) => {
+				console.error('复制失败：', err)
+				uni.showToast({ title: '复制失败，请重试', icon: 'none' })
+			}
+		})
+	}
+
+	// 做法步骤：整卡可点进详情，返回仍回到这一桌（页面还在栈里）
+	function openRecipe(r : any) {
+		uni.navigateTo({
+			url: '/pages/recipe/recipe?id=' + r.id,
+			fail: (err : any) => console.error('打开详情失败：', err)
+		})
+	}
+
+	onLoad((query : any) => {
+		if (!ensureLogin()) {
+			return
+		}
+		tableId = Number(query != null && query.id != null ? query.id : 0)
+		loadPage()
+	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 16px; background-color: #f7f1e6; }
+
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.head-line { display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+	.head-title { font-size: 18px; font-weight: 600; color: #3d342c; }
+	.head-sub { font-size: 12px; color: #8c7f70; }
+
+	.tabs { display: flex; flex-direction: row; background-color: #efe6d6; border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+	.tab { flex: 1; padding: 8px 0; border-radius: 10px; display: flex; justify-content: center; }
+	.tab-on { background-color: #fffdf8; }
+	.tab-text { font-size: 14px; color: #8c7f70; }
+	.tab-text-on { color: #3d342c; font-weight: 600; }
+
+	.group { background-color: #fffdf8; border-radius: 12px; padding: 12px 14px 4px; margin-bottom: 10px; }
+	.group-name { display: block; font-size: 13px; color: #c96f4a; margin-bottom: 4px; }
+	.item-row { display: flex; flex-direction: row; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0e8da; }
+	.check { width: 20px; height: 20px; border-radius: 10px; border: 1px solid #cfc4b0; display: flex; align-items: center; justify-content: center; margin-right: 10px; }
+	.check-on { background-color: #c96f4a; border-color: #c96f4a; }
+	.check-mark { font-size: 12px; color: #ffffff; }
+	.item-name { flex: 1; font-size: 14px; color: #3d342c; }
+	.item-amount { font-size: 13px; color: #8c7f70; }
+	.item-done { text-decoration: line-through; color: #b3a898; }
+
+	.empty { padding: 30px 0; display: flex; justify-content: center; }
+	.empty-text { font-size: 13px; color: #8c7f70; }
+
+	.add-row { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+	.add-input { height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid #e5dcc9; background-color: #ffffff; font-size: 13px; color: #3d342c; }
+	.name-input { flex: 2; }
+	.amount-input { flex: 1; margin-left: 8px; }
+	.add-btn { margin-left: 8px; padding: 8px 14px; border-radius: 10px; background-color: #3d342c; color: #ffffff; font-size: 13px; }
+
+	.copy-area { margin-top: 14px; }
+	.copy-btn { height: 44px; line-height: 44px; border-radius: 22px; background-color: #c96f4a; color: #ffffff; font-size: 15px; }
+	.copy-disabled { background-color: #cfc4b0; }
+
+	.dish-card { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+	.dish-emoji-box { width: 44px; height: 44px; border-radius: 10px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; }
+	.dish-emoji { font-size: 24px; }
+	.dish-main { flex: 1; margin-left: 12px; }
+	.dish-name { display: block; font-size: 15px; font-weight: 600; color: #3d342c; }
+	.dish-steps { display: block; margin-top: 3px; font-size: 12px; color: #8c7f70; }
+	.dish-arrow { font-size: 20px; color: #b3a898; }
 </style>
