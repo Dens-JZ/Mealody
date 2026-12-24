@@ -6,8 +6,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 
 @SpringBootApplication
-
-  // 测试永远走 dev 配置，不受打包 profile 影
 public class MealodyServiceApplication {
 
 	public static void main(String[] args) {

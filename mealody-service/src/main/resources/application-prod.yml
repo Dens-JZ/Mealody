@@ -7,3 +7,10 @@ spring:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
+
+# 生产环境关闭接口文档（OpenAPI / Swagger UI）
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

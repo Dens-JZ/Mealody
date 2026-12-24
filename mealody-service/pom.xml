@@ -37,6 +37,19 @@
 			<version>3.5.9</version>
 		</dependency>
 
+		<!-- 只用 BCrypt 密码哈希，不引 Security 全家桶（09 §5.2） -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
+
+		<!-- OpenAPI 文档：/v3/api-docs 给 ApiPost 导入，/swagger-ui.html 浏览器调试；生产在 prod 配置关闭 -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.8.9</version>
+		</dependency>
+
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>

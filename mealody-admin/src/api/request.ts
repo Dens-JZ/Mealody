@@ -25,6 +25,11 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   })
 
   if (resp.status === 401) {
+    // 登录接口的 401 = 账号或密码错，提示后端文案，不清态不跳转
+    if (path === '/api/admin/login') {
+      const body = await resp.json().catch(() => null)
+      throw new Error(body?.message || '账号或密码错误')
+    }
     const auth = useAuthStore()
     auth.clear()
     if (router.currentRoute.value.name !== 'login') {

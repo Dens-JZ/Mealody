@@ -13,9 +13,9 @@ import java.util.Map;
 @RequestMapping("/api/admin")
 public class AdminSessionController {
 
-    /** M1.2 只要证明"门卫在"；M2.1 登录后再返回真实账号信息 */
+    /** 当前会话信息（09 §七）：登录名由拦截器从 Redis Session 值取出 */
     @GetMapping("/me")
     public Result<Map<String, Object>> me(HttpServletRequest req) {
-        return Result.ok(Map.of("sessionId", req.getAttribute("adminSessionId")));
+        return Result.ok(Map.of("username", req.getAttribute("adminUsername")));
     }
 }

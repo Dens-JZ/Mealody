@@ -29,9 +29,11 @@ public class AdminAuthInterceptor implements HandlerInterceptor{
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse resp, Object handler) throws Exception {
         String sid = resolveSessionId(req);
-        // 03 §6.4 的键约定：mealody:admin:session:{id}
-        if (sid != null && Boolean.TRUE.equals(redis.hasKey("mealody:admin:session:" + sid))) {
-            req.setAttribute("adminSessionId", sid);   // 放行时把身份留给后续接口
+        // 03 §6.4 的键约定：mealody:admin:session:{id}，值为登录名
+        String username = sid == null ? null : redis.opsForValue().get("mealody:admin:session:" + sid);
+        if (username != null && !username.isBlank()) {
+            req.setAttribute("adminSessionId", sid);       // 放行时把身份留给后续接口
+            req.setAttribute("adminUsername", username);
             return true;
         }
         // 关键：拦截器拒绝请求不走 @RestControllerAdvice，JSON 得自己手写进响应
