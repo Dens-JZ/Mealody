@@ -78,8 +78,9 @@
 		</view>
 
 		<!-- 命名弹框：固定标签 + 自定义（≤10 字） -->
-		<view v-if="namingVisible" class="mask" @click.self="closeNaming">
-			<view class="dialog">
+		<!-- 注意：uni-app x 不支持 .self 修饰符（仅 H5），点遮罩关闭 + 弹框本体 .stop 阻止冒泡 -->
+		<view v-if="namingVisible" class="mask" @click="closeNaming">
+			<view class="dialog" @click.stop="noop">
 				<text class="dialog-title">给这桌起个名字</text>
 				<view class="tags">
 					<view
@@ -369,6 +370,10 @@
 
 	function closeNaming() {
 		namingVisible.value = false
+	}
+
+	// 弹框本体的 .stop 需要一个处理函数，空函数即可
+	function noop() {
 	}
 
 	function onNamingConfirm() {
