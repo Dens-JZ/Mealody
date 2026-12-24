@@ -1,0 +1,49 @@
+// 最小 Markdown 解析（帖子正文用；D29：不解析外链、不生成任何可点击链接）
+// 支持：## 二级标题 / ### 三级标题 / - 列表项 / 段落；行内 **加粗**
+// 返回块数组：[{ type: 'h2'|'h3'|'li'|'p', text, segs: [{ text, bold }] }]
+
+export function parseInlineBold(text : string) : any[] {
+	const parts = text.split('**')
+	const segs : any[] = []
+	for (let i = 0; i < parts.length; i++) {
+		let t = parts[i]
+		let bold = false
+		if (i % 2 === 1) {
+			if (i < parts.length - 1) {
+				bold = true
+			} else {
+				// 落单的 ** 按原文还原
+				t = '**' + t
+			}
+		}
+		if (t !== '') {
+			segs.push({ text: t, bold: bold })
+		}
+	}
+	return segs
+}
+
+export function parseMarkdownBlocks(md : string) : any[] {
+	const blocks : any[] = []
+	if (md == null || md === '') {
+		return blocks
+	}
+	const clean = md.split('\r').join('')
+	const lines = clean.split('\n')
+	for (const rawLine of lines) {
+		const line = rawLine.trim()
+		if (line === '') {
+			continue
+		}
+		if (line.startsWith('### ')) {
+			blocks.push({ type: 'h3', text: line.substring(4), segs: [] as any[] })
+		} else if (line.startsWith('## ')) {
+			blocks.push({ type: 'h2', text: line.substring(3), segs: [] as any[] })
+		} else if (line.startsWith('- ')) {
+			blocks.push({ type: 'li', text: line.substring(2), segs: parseInlineBold(line.substring(2)) })
+		} else {
+			blocks.push({ type: 'p', text: line, segs: parseInlineBold(line) })
+		}
+	}
+	return blocks
+}

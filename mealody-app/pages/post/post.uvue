@@ -1,16 +1,160 @@
 <template>
-	<view>
-		<text class="page-title">这里是帖子页</text>
+	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="load">重试</button>
+		</view>
+
+		<view v-else-if="post != null" class="content">
+			<!-- 顶部注明：帖子由后台管理创作与发布 -->
+			<text class="from-line">帖子由后台管理创作与发布</text>
+
+			<!-- 封面区：有图用图，无图用渐变预设 + emoji -->
+			<view class="cover" :class="coverClass">
+				<image
+					v-if="post.coverImageUrl && !coverFailed"
+					class="cover-img"
+					:src="post.coverImageUrl"
+					mode="aspectFill"
+					@error="onCoverError"
+				/>
+				<text v-if="!post.coverImageUrl || coverFailed" class="cover-emoji">{{ post.emoji ? post.emoji : '🍳' }}</text>
+			</view>
+
+			<view class="body">
+				<text v-if="post.columnName" class="kicker">{{ post.columnName }}</text>
+				<text class="title">{{ post.title }}</text>
+				<text v-if="post.subtitle" class="subtitle">{{ post.subtitle }}</text>
+				<text v-if="post.byline" class="byline">{{ post.byline }}</text>
+
+				<!-- 正文：最小 Markdown（## / ### / - 列表 / **加粗** / 段落）；外链只当纯文本，不可点 -->
+				<view class="md">
+					<view v-for="(b, bi) in blocks" :key="bi">
+						<text v-if="b.type === 'h2'" class="md-h2">{{ b.text }}</text>
+						<text v-else-if="b.type === 'h3'" class="md-h3">{{ b.text }}</text>
+						<view v-else-if="b.type === 'li'" class="md-li-row">
+							<text class="md-dot">·</text>
+							<text class="md-p md-li-text"><text v-for="(seg, si) in b.segs" :key="si" :class="seg.bold ? 'seg-bold' : 'seg-normal'">{{ seg.text }}</text></text>
+						</view>
+						<text v-else class="md-p"><text v-for="(seg, si) in b.segs" :key="si" :class="seg.bold ? 'seg-bold' : 'seg-normal'">{{ seg.text }}</text></text>
+					</view>
+				</view>
+
+				<!-- 关联菜谱（P0）：点进详情，返回仍回到本帖子 -->
+				<view v-if="related.length > 0" class="related">
+					<text class="related-title">文中菜谱</text>
+					<view v-for="r in related" :key="r.id" class="rel-card" @click="openRecipe(r)">
+						<view class="rel-emoji-box">
+							<text class="rel-emoji">{{ r.emoji ? r.emoji : '🍲' }}</text>
+						</view>
+						<view class="rel-main">
+							<text class="rel-name">{{ r.name }}</text>
+							<text class="rel-meta">{{ r.minutes != null ? ('约 ' + r.minutes + ' 分钟 · 查看做法') : '查看做法' }}</text>
+						</view>
+						<text class="rel-arrow">›</text>
+					</view>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
+	import { ensureLogin } from '@/common/auth.uts'
+	import { fetchPostDetail } from '@/common/content.uts'
+	import { parseMarkdownBlocks } from '@/common/markdown.uts'
+
+	const post = ref<any>(null)
+	const blocks = ref<any[]>([])
+	const related = ref<any[]>([])
+	const loading = ref(true)
+	const errorMsg = ref('')
+	const coverFailed = ref(false)
+	const coverClass = ref('')
+
+	let postId = 0
+
+	function load() {
+		loading.value = true
+		errorMsg.value = ''
+		coverFailed.value = false
+		fetchPostDetail(postId).then((data : any) => {
+			post.value = data
+			blocks.value = parseMarkdownBlocks(data.bodyMarkdown == null ? '' : data.bodyMarkdown)
+			related.value = data.relatedRecipes == null ? [] : data.relatedRecipes
+			coverClass.value = data.coverStyle == null || data.coverStyle === '' ? '' : 'style-' + data.coverStyle
+			loading.value = false
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function onCoverError() {
+		coverFailed.value = true
+	}
+
+	function openRecipe(r : any) {
+		uni.navigateTo({
+			url: '/pages/recipe/recipe?id=' + r.id,
+			fail: (err : any) => console.error('打开菜谱详情失败：', err)
+		})
+	}
+
+	onLoad((query : any) => {
+		if (!ensureLogin()) {
+			return
+		}
+		postId = Number(query != null && query.id != null ? query.id : 0)
+		uni.setNavigationBarTitle({ title: '帖子' })
+		load()
+	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding-bottom: 32px; background-color: #f7f1e6; }
+
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.from-line { display: block; padding: 10px 16px; font-size: 12px; color: #9a8f82; }
+
+	.cover { width: 100%; height: 200px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	.cover-img { width: 100%; height: 200px; }
+	.cover-emoji { font-size: 64px; }
+	.style-warm { background-color: #c96f4a; background-image: linear-gradient(135deg, #f3c68e, #c96f4a); }
+	.style-forest { background-color: #4f6f4a; background-image: linear-gradient(135deg, #a8c3a0, #4f6f4a); }
+	.style-ocean { background-color: #3e5f7a; background-image: linear-gradient(135deg, #a9c5d8, #3e5f7a); }
+	.style-night { background-color: #23202e; background-image: linear-gradient(135deg, #4a4458, #23202e); }
+
+	.body { padding: 16px; }
+	.kicker { display: block; font-size: 12px; color: #c96f4a; letter-spacing: 2px; margin-bottom: 6px; }
+	.title { display: block; font-size: 22px; font-weight: 600; color: #3d342c; }
+	.subtitle { display: block; margin-top: 6px; font-size: 14px; color: #6b6054; }
+	.byline { display: block; margin-top: 8px; font-size: 12px; color: #9a8f82; }
+
+	.md { margin-top: 16px; }
+	.md-h2 { display: block; margin-top: 14px; margin-bottom: 6px; font-size: 17px; font-weight: 600; color: #3d342c; }
+	.md-h3 { display: block; margin-top: 12px; margin-bottom: 4px; font-size: 15px; font-weight: 600; color: #3d342c; }
+	.md-p { display: block; margin-top: 6px; font-size: 15px; line-height: 26px; color: #3d342c; }
+	.md-li-row { display: flex; flex-direction: row; align-items: flex-start; margin-top: 6px; }
+	.md-dot { width: 16px; font-size: 15px; line-height: 26px; color: #8c7f70; }
+	.md-li-text { flex: 1; margin-top: 0; }
+	.seg-bold { font-weight: 700; }
+	.seg-normal { font-weight: 400; }
+
+	.related { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e5dcc9; }
+	.related-title { display: block; font-size: 14px; color: #8c7f70; margin-bottom: 10px; }
+	.rel-card { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+	.rel-emoji-box { width: 42px; height: 42px; border-radius: 10px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; }
+	.rel-emoji { font-size: 22px; }
+	.rel-main { flex: 1; margin-left: 10px; display: flex; flex-direction: column; }
+	.rel-name { font-size: 15px; font-weight: 600; color: #3d342c; }
+	.rel-meta { margin-top: 2px; font-size: 12px; color: #8c7f70; }
+	.rel-arrow { font-size: 20px; color: #b3a898; }
 </style>

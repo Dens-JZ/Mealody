@@ -33,3 +33,13 @@ export function getDict(type : string) : any[] {
 	const list = bootstrapCache.dicts[type]
 	return list == null ? [] : list
 }
+
+// 帖子详情（仅已发布）：Markdown 源文 + relatedRecipes 摘要列表
+export function fetchPostDetail(id : number) : Promise<any> {
+	return request('/api/mp/posts/' + id, 'GET', null, true)
+}
+
+// 当前生效公告完整列表（置顶优先、展示日期倒序）
+export function fetchNotices() : Promise<any[]> {
+	return request('/api/mp/notices', 'GET', null, true)
+}

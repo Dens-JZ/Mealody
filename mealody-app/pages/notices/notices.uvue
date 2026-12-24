@@ -1,16 +1,81 @@
 <template>
-	<view>
-		<text class="page-title">这里是公告列表</text>
+	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="load">重试</button>
+		</view>
+		<view v-else-if="list.length === 0" class="state">
+			<text class="state-text">暂无生效中的公告</text>
+		</view>
+
+		<view v-else>
+			<view v-for="n in list" :key="n.id" class="card">
+				<view class="card-head">
+					<text v-if="n.pinned" class="pin">置顶</text>
+					<text class="title">{{ n.title }}</text>
+				</view>
+				<text v-if="n.publishedAt" class="date">{{ fmtDate(n.publishedAt) }}</text>
+				<text class="body">{{ n.body }}</text>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
+	import { ensureLogin } from '@/common/auth.uts'
+	import { fetchNotices } from '@/common/content.uts'
+
+	const list = ref<any[]>([])
+	const loading = ref(true)
+	const errorMsg = ref('')
+
+	function pad2(n : number) : string {
+		return n < 10 ? '0' + n : '' + n
+	}
+
+	function fmtDate(iso : any) : string {
+		if (iso == null) return ''
+		const d = new Date(iso)
+		if (!(d.getTime() > 0)) return ''
+		return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+	}
+
+	function load() {
+		loading.value = true
+		errorMsg.value = ''
+		fetchNotices().then((data : any[]) => {
+			loading.value = false
+			list.value = data == null ? [] : data
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	onLoad(() => {
+		if (!ensureLogin()) {
+			return
+		}
+		uni.setNavigationBarTitle({ title: '公告' })
+		load()
+	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 16px; background-color: #f7f1e6; }
+
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.card { background-color: #fffdf8; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+	.card-head { display: flex; flex-direction: row; align-items: center; }
+	.pin { margin-right: 6px; padding: 1px 6px; border-radius: 8px; background-color: #fbeed7; font-size: 11px; color: #8a5a14; }
+	.title { font-size: 16px; font-weight: 600; color: #3d342c; flex: 1; }
+	.date { display: block; margin-top: 6px; font-size: 12px; color: #9a8f82; }
+	.body { display: block; margin-top: 8px; font-size: 14px; line-height: 24px; color: #6b6054; }
 </style>

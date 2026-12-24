@@ -21,6 +21,34 @@
 				</view>
 			</view>
 
+			<!-- 轮播 + 公告栏：向下滚动时固定在顶部（D22/R25） -->
+			<view v-if="carousel.length > 0 || notices.length > 0" class="ops-wrap">
+				<view v-if="carousel.length > 0" class="carousel">
+					<swiper
+						class="carousel-swiper"
+						:circular="true"
+						:autoplay="true"
+						:interval="4000"
+						:indicator-dots="carousel.length > 1"
+						indicator-color="rgba(255,255,255,0.55)"
+						indicator-active-color="#c96f4a"
+					>
+						<swiper-item v-for="c in carousel" :key="c.postId">
+							<view class="slide" @click="openPost(c.postId)">
+								<text class="slide-kicker">{{ c.kicker ? c.kicker : '推荐阅读' }}</text>
+								<text class="slide-title">{{ (c.emoji ? c.emoji + ' ' : '') + c.title }}</text>
+								<text v-if="c.sub" class="slide-sub">{{ c.sub }}</text>
+							</view>
+						</swiper-item>
+					</swiper>
+				</view>
+				<view v-if="notices.length > 0" class="notice-bar">
+					<text class="notice-icon">📢</text>
+					<text class="notice-text">{{ noticeLine }}</text>
+					<text class="notice-all" @click="openNotices">全部 ›</text>
+				</view>
+			</view>
+
 			<!-- 第一层：今日推荐卡（有草稿时展开） -->
 			<view v-if="draft != null" class="rec-card">
 				<view class="rec-head">
@@ -116,6 +144,7 @@
 	import { ref } from 'vue'
 	import { ensureLogin, fetchMe } from '@/common/auth.uts'
 	import { defaultPrefs, normalizePrefs } from '@/common/prefs.uts'
+	import { fetchBootstrap, refreshBootstrap } from '@/common/content.uts'
 	import { fetchTables, saveTable, deleteTable, recommend, swapRecipe } from '@/common/table.uts'
 
 	// 09 §三：名称固定标签 + 自定义 ≤10 字
@@ -139,6 +168,11 @@
 
 	const todayConfirmed = ref<any[]>([])
 	const historyTables = ref<any[]>([])
+
+	// 运营位：轮播 + 公告摘要（来自 bootstrap，随内容版本刷新）
+	const carousel = ref<any[]>([])
+	const notices = ref<any[]>([])
+	const noticeLine = ref('')
 
 	// 命名弹框
 	const namingVisible = ref(false)
@@ -190,6 +224,7 @@
 		errorMsg.value = ''
 		today.value = todayStr()
 		dateText.value = fmtDateText(today.value)
+		applyHomeFromBootstrap()
 		fetchMe().then((me : any) => {
 			const p = normalizePrefs(me)
 			prefs.value = p
@@ -508,10 +543,48 @@
 		uni.navigateTo({ url: '/pages/table/table?id=' + draft.value.id })
 	}
 
+	// ---- 运营位：轮播 / 公告（数据来自 bootstrap） ----
+
+	function applyHomeFromBootstrap() {
+		fetchBootstrap().then((b : any) => {
+			if (b == null) return
+			carousel.value = b.carousel == null ? [] : b.carousel
+			notices.value = b.notices == null ? [] : b.notices
+			let line = ''
+			if (notices.value.length > 0) {
+				const n = notices.value[0]
+				line = (n.pinned === true ? '【置顶】' : '') + n.title
+				if (n.summary != null && n.summary !== '') {
+					line = line + '：' + n.summary
+				}
+			}
+			noticeLine.value = line
+		}).catch((e : any) => {
+			// 轮播/公告拿不到不影响主流程
+		})
+	}
+
+	function openPost(postId : number) {
+		uni.navigateTo({
+			url: '/pages/post/post?id=' + postId,
+			fail: (err : any) => console.error('打开帖子失败：', err)
+		})
+	}
+
+	function openNotices() {
+		uni.navigateTo({ url: '/pages/notices/notices' })
+	}
+
 	// 从设置页/清单页返回：同步偏好与服务器上的今日桌（草稿的 updatedAt 可能已被清单页更新）；
 	// 偏好变了且今天还没有已选好的桌 → 按新设置重排（R8）
 	function refreshAfterBack() {
 		if (!ensureLogin()) return
+		// 轮播/公告：内容版本变了就刷新运营位
+		refreshBootstrap().then((changed : boolean) => {
+			if (changed) {
+				applyHomeFromBootstrap()
+			}
+		}).catch((e : any) => {})
 		fetchMe().then((me : any) => {
 			const next = normalizePrefs(me)
 			const changed = prefsSnap !== '' && snapOf(next) !== prefsSnap
@@ -554,6 +627,19 @@
 	.head-right { display: flex; flex-direction: row; align-items: center; }
 	.prefs-line { font-size: 12px; color: #8c7f70; }
 	.link { margin-left: 8px; font-size: 13px; color: #c96f4a; }
+
+	/* 运营位：轮播 + 公告，向下滚动时固定在顶部 */
+	.ops-wrap { position: sticky; top: 0; z-index: 20; background-color: #f7f1e6; padding-bottom: 8px; }
+	.carousel { border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
+	.carousel-swiper { height: 124px; }
+	.slide { height: 124px; padding: 16px; border-radius: 14px; background-color: #3d342c; display: flex; flex-direction: column; justify-content: center; }
+	.slide-kicker { font-size: 12px; color: #e2b48e; margin-bottom: 6px; }
+	.slide-title { font-size: 17px; font-weight: 600; color: #fffdf8; }
+	.slide-sub { margin-top: 6px; font-size: 12px; color: #cfc4b0; }
+	.notice-bar { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 10px 12px; }
+	.notice-icon { font-size: 14px; margin-right: 6px; }
+	.notice-text { flex: 1; font-size: 13px; color: #3d342c; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.notice-all { margin-left: 8px; font-size: 12px; color: #c96f4a; }
 
 	.rec-card { background-color: #fffdf8; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
 	.rec-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px; }

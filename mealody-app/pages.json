@@ -58,13 +58,13 @@
 		{
 			"path": "pages/post/post",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "帖子"
 			}
 		},
 		{
 			"path": "pages/notices/notices",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "公告"
 			}
 		}
 		
