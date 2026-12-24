@@ -1,0 +1,127 @@
+package com.djz.mealody.mp;
+
+import com.djz.mealody.common.BizException;
+import com.djz.mealody.common.ErrorCode;
+import com.djz.mealody.mp.dto.MeVO;
+import com.djz.mealody.mp.dto.PrefsSaveReq;
+import com.djz.mealody.mp.dto.PrefsVO;
+import com.djz.mealody.mp.entity.MpUserPrefs;
+import com.djz.mealody.mp.mapper.MpUserPrefsMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+
+/**
+ * 小程序推荐设置（09 §6.2、§4.3）：
+ * GET /api/mp/me → prefs + onboardingDone；
+ * PUT /api/mp/me/prefs → 整份覆盖，冲突规则（禁止后写覆盖）：
+ *   请求 updatedAt 早于（或缺失而服务器已有记录）→ 409，正文带服务器当前副本，不改库；
+ *   等于或晚于 → 保存成功，服务器 updated_at 写为服务器当前时间。
+ * 首次保存或跳过后 onboardingDone = true。
+ */
+@Service
+@RequiredArgsConstructor
+public class MpPrefsService {
+
+    private static final int DISH_MIN = 2;
+    private static final int DISH_MAX = 8;
+
+    private final MpUserPrefsMapper prefsMapper;
+    private final ObjectMapper objectMapper;
+
+    public MeVO me(Long userId) {
+        MpUserPrefs p = prefsMapper.selectById(userId);
+        if (p == null) {
+            return new MeVO(false, null);
+        }
+        return new MeVO(Boolean.TRUE.equals(p.getOnboardingDone()), toVO(p));
+    }
+
+    public PrefsVO savePrefs(Long userId, PrefsSaveReq req) {
+        if (req == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "请求体不能为空");
+        }
+        if (req.peopleCount() == null || req.peopleCount() < 1) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "人数不能小于 1");
+        }
+        boolean custom = Boolean.TRUE.equals(req.dishCountCustom());
+        int dishCount;
+        if (custom) {
+            if (req.dishCount() == null || req.dishCount() < DISH_MIN || req.dishCount() > DISH_MAX) {
+                throw new BizException(ErrorCode.PARAM_INVALID, "菜数须在 2~8 之间");
+            }
+            dishCount = req.dishCount();
+        } else {
+            // 未手改过菜数：菜数 = 人数+1，夹在 2~8（09 §4.3）
+            dishCount = Math.min(DISH_MAX, Math.max(DISH_MIN, req.peopleCount() + 1));
+        }
+
+        MpUserPrefs existing = prefsMapper.selectById(userId);
+        if (existing != null) {
+            LocalDateTime serverUpdated = existing.getUpdatedAt();
+            LocalDateTime reqUpdated = req.updatedAt() == null
+                    ? null
+                    : req.updatedAt().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+            // 缺失或更早 → 409，连同服务器当前副本一起返回，客户端直接用副本替换本地
+            if (reqUpdated == null || (serverUpdated != null && reqUpdated.isBefore(serverUpdated))) {
+                throw new BizException(ErrorCode.CONFLICT, "设置已在别处更新，请使用服务器副本", toVO(existing));
+            }
+        }
+
+        MpUserPrefs p = existing == null ? new MpUserPrefs() : existing;
+        p.setUserId(userId);
+        p.setPeopleCount(req.peopleCount());
+        p.setDishCount(dishCount);
+        p.setDishCountCustom(custom);
+        p.setTasteCodes(toJson(req.tasteCodes()));
+        p.setAvoidCodes(toJson(req.avoidCodes()));
+        p.setCuisineCodes(toJson(req.cuisineCodes()));
+        p.setOnboardingDone(true);
+        // 服务器时间戳，不用客户端时钟覆盖
+        p.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
+        if (existing == null) {
+            prefsMapper.insert(p);
+        } else {
+            prefsMapper.updateById(p);
+        }
+        return toVO(p);
+    }
+
+    // ---------- 工具 ----------
+
+    private PrefsVO toVO(MpUserPrefs p) {
+        return new PrefsVO(
+                p.getPeopleCount(),
+                p.getDishCount(),
+                Boolean.TRUE.equals(p.getDishCountCustom()),
+                parseStrings(p.getTasteCodes()),
+                parseStrings(p.getAvoidCodes()),
+                parseStrings(p.getCuisineCodes()),
+                p.getUpdatedAt() == null ? null : p.getUpdatedAt().atOffset(ZoneOffset.UTC));
+    }
+
+    private String toJson(List<String> list) {
+        try {
+            return objectMapper.writeValueAsString(list == null ? List.of() : list);
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.SERVER_ERROR, "数据序列化失败");
+        }
+    }
+
+    private List<String> parseStrings(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+}

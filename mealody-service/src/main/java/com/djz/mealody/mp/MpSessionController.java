@@ -1,27 +1,40 @@
 package com.djz.mealody.mp;
 
-import com.djz.mealody.auth.MpAuthService;
 import com.djz.mealody.common.Result;
+import com.djz.mealody.mp.dto.MeVO;
+import com.djz.mealody.mp.dto.PrefsSaveReq;
+import com.djz.mealody.mp.dto.PrefsVO;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
-/** 小程序当前会话（09 §5.1）：与后台 /api/admin/me 对称 */
+/**
+ * 小程序「我的」相关接口（09 §6.2）：
+ * GET /api/mp/me → prefs + onboardingDone；PUT /api/mp/me/prefs → 整份覆盖保存。
+ * userId 由 MpAuthInterceptor 校验 token 后放入请求属性。
+ */
 @RestController
 @RequestMapping("/api/mp")
 @RequiredArgsConstructor
 public class MpSessionController {
 
-    private final MpAuthService mpAuthService;
+    private final MpPrefsService mpPrefsService;
 
-    /** 当前登录用户信息；userId 由 MpAuthInterceptor 校验 token 后放入请求属性 */
     @GetMapping("/me")
-    public Result<Map<String, Object>> me(HttpServletRequest req) {
-        Object userId = req.getAttribute("mpUserId");
-        return Result.ok(mpAuthService.profile(userId == null ? null : (Long) userId));
+    public Result<MeVO> me(HttpServletRequest req) {
+        return Result.ok(mpPrefsService.me(mpUserId(req)));
+    }
+
+    @PutMapping("/me/prefs")
+    public Result<PrefsVO> savePrefs(HttpServletRequest req, @RequestBody PrefsSaveReq body) {
+        return Result.ok(mpPrefsService.savePrefs(mpUserId(req), body));
+    }
+
+    private Long mpUserId(HttpServletRequest req) {
+        return (Long) req.getAttribute("mpUserId");
     }
 }

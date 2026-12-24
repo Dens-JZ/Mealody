@@ -125,6 +125,10 @@ public class MpContentService {
         return out;
     }
 
+    /**
+     * 公告摘要列表
+     * @return
+     */
     private List<MpNoticeSummaryVO> loadNoticeSummaries() {
         List<Notice> notices = effectiveNotices();
         return notices.stream().limit(NOTICE_SUMMARY_LIMIT).map(n -> {

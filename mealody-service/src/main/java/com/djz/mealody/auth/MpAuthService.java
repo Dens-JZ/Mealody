@@ -84,15 +84,6 @@ public class MpAuthService {
         }
     }
 
-    /** 当前登录用户资料（09 §5.1）：userId 由小程序门卫从 token 解析后放入请求属性 */
-    public Map<String, Object> profile(Long userId) {
-        MpUser user = userId == null ? null : mpUserMapper.selectById(userId);
-        if (user == null) {
-            throw new BizException(ErrorCode.UNAUTHORIZED, "用户不存在或登录已失效");
-        }
-        return Map.of("userId", user.getId(), "openid", user.getOpenid());
-    }
-
     public static String tokenKey(String token) {
         return "mealody:mp:token:" + token;
     }
