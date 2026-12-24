@@ -6,11 +6,15 @@ import com.djz.mealody.mp.dto.MeVO;
 import com.djz.mealody.mp.dto.PrefsSaveReq;
 import com.djz.mealody.mp.dto.PrefsVO;
 import com.djz.mealody.mp.entity.MpUserPrefs;
+import com.djz.mealody.mp.entity.MpUserTable;
 import com.djz.mealody.mp.mapper.MpUserPrefsMapper;
+import com.djz.mealody.mp.mapper.MpUserTableMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -34,6 +38,7 @@ public class MpPrefsService {
     private static final int DISH_MAX = 8;
 
     private final MpUserPrefsMapper prefsMapper;
+    private final MpUserTableMapper tableMapper;
     private final ObjectMapper objectMapper;
 
     public MeVO me(Long userId) {
@@ -42,6 +47,16 @@ public class MpPrefsService {
             return new MeVO(false, null);
         }
         return new MeVO(Boolean.TRUE.equals(p.getOnboardingDone()), toVO(p));
+    }
+
+    /**
+     * 清除该用户业务数据（09 §6.2 / DELETE /api/mp/me/data）：
+     * 删 prefs 与全部桌，不删 mp_user 本身；之后再 GET me 时 onboardingDone=false（需重新引导）。
+     */
+    @Transactional
+    public void clearData(Long userId) {
+        prefsMapper.deleteById(userId);
+        tableMapper.delete(new LambdaQueryWrapper<MpUserTable>().eq(MpUserTable::getUserId, userId));
     }
 
     public PrefsVO savePrefs(Long userId, PrefsSaveReq req) {

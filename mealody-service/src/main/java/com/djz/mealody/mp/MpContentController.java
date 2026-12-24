@@ -5,6 +5,7 @@ import com.djz.mealody.mp.dto.MpBootstrapVO;
 import com.djz.mealody.mp.dto.MpNoticeVO;
 import com.djz.mealody.mp.dto.MpPostVO;
 import com.djz.mealody.recipe.dto.RecipeVO;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,8 +42,9 @@ public class MpContentController {
     }
 
     @GetMapping("/recipes/{id}")
-    public Result<RecipeVO> recipeDetail(@PathVariable Long id) {
-        return Result.ok(mpContentService.recipeDetail(id));
+    public Result<RecipeVO> recipeDetail(HttpServletRequest req, @PathVariable Long id) {
+        Long userId = (Long) req.getAttribute("mpUserId");
+        return Result.ok(mpContentService.recipeDetail(userId, id));
     }
 
     /** 帖子详情（仅已发布）：Markdown 源文 + relatedRecipes 摘要列表 */

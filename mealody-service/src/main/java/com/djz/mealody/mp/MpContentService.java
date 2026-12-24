@@ -14,12 +14,15 @@ import com.djz.mealody.mp.dto.MpNoticeSummaryVO;
 import com.djz.mealody.mp.dto.MpNoticeVO;
 import com.djz.mealody.mp.dto.MpPostVO;
 import com.djz.mealody.mp.dto.RelatedRecipeVO;
+import com.djz.mealody.mp.entity.MpUserTable;
+import com.djz.mealody.mp.mapper.MpUserTableMapper;
 import com.djz.mealody.notice.entity.Notice;
 import com.djz.mealody.notice.mapper.NoticeMapper;
 import com.djz.mealody.post.entity.CarouselSlot;
 import com.djz.mealody.post.entity.Post;
 import com.djz.mealody.post.mapper.CarouselSlotMapper;
 import com.djz.mealody.post.mapper.PostMapper;
+import com.djz.mealody.recipe.RecipeAssembler;
 import com.djz.mealody.recipe.dto.Ingredient;
 import com.djz.mealody.recipe.dto.RecipeVO;
 import com.djz.mealody.recipe.entity.Recipe;
@@ -63,6 +66,8 @@ public class MpContentService {
     private final PostMapper postMapper;
     private final NoticeMapper noticeMapper;
     private final RecipeMapper recipeMapper;
+    private final MpUserTableMapper tableMapper;
+    private final RecipeAssembler assembler;
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
 
@@ -185,13 +190,35 @@ public class MpContentService {
         return recipeMapper.selectList(wrapper).stream().map(this::toRecipeVO).toList();
     }
 
-    /** 菜谱详情：只给已发布未删的菜；下架但被历史引用的兜底留到用户桌表落地后补（M2.9+） */
-    public RecipeVO recipeDetail(Long id) {
+    /**
+     * 菜谱详情（09 §6.1）：已发布未删的菜可取；
+     * 已下架 / 软删的菜，若出现在当前用户自己的桌里（今天或历史），仍返回展示字段并带 status（AC-13）。
+     */
+    public RecipeVO recipeDetail(Long userId, Long id) {
         Recipe r = recipeMapper.selectById(id);
-        if (r == null || r.getDeletedAt() != null || !"published".equals(r.getStatus())) {
+        if (r == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "菜谱不存在或已下架");
         }
-        return toRecipeVO(r);
+        boolean visibleNow = r.getDeletedAt() == null && "published".equals(r.getStatus());
+        if (visibleNow || isInUserTables(userId, id)) {
+            return toRecipeVO(r);
+        }
+        throw new BizException(ErrorCode.NOT_FOUND, "菜谱不存在或已下架");
+    }
+
+    /** 该菜谱是否出现在当前用户的任何桌里（含历史下架菜展示兜底） */
+    private boolean isInUserTables(Long userId, Long recipeId) {
+        if (userId == null) {
+            return false;
+        }
+        List<MpUserTable> tables = tableMapper.selectList(new LambdaQueryWrapper<MpUserTable>()
+                .eq(MpUserTable::getUserId, userId));
+        for (MpUserTable t : tables) {
+            if (assembler.parseIds(t.getRecipeIds()).contains(recipeId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---------- 4. 帖子详情 ----------
