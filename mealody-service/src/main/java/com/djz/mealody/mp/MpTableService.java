@@ -8,6 +8,7 @@ import com.djz.mealody.mp.dto.TableVO;
 import com.djz.mealody.mp.entity.MpUserTable;
 import com.djz.mealody.mp.mapper.MpUserTableMapper;
 import com.djz.mealody.recipe.RecipeAssembler;
+import com.djz.mealody.recipe.dto.Ingredient;
 import com.djz.mealody.recipe.dto.RecipeVO;
 import com.djz.mealody.recipe.entity.Recipe;
 import com.djz.mealody.recipe.mapper.RecipeMapper;
@@ -24,8 +25,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 小程序今日桌读写（09 §6.2）：
@@ -40,6 +44,11 @@ public class MpTableService {
     private static final ZoneId SHANGHAI = ZoneId.of("Asia/Shanghai");
     private static final String ST_DRAFT = "draft";
     private static final String ST_CONFIRMED = "confirmed";
+    /** 清单自动项分组顺序（12 §五）；手动加项固定进「其他」 */
+    private static final List<String> ING_GROUP_ORDER = List.of("肉蛋水产", "蔬菜豆品", "调料辅料");
+    private static final String OTHER_GROUP = "其他";
+    /** 用量形如「数字 + 单位」（如 250g、2勺），用于同单位求和合并 */
+    private static final Pattern AMOUNT_PATTERN = Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*(.*)$");
 
     private final MpUserTableMapper tableMapper;
     private final RecipeMapper recipeMapper;
@@ -151,9 +160,19 @@ public class MpTableService {
             row.setName(name);
             row.setStatus(status);
             row.setSortIndex(req.sortIndex() == null ? 0 : req.sortIndex());
+            List<Long> oldIds = assembler.parseIds(row.getRecipeIds());
+            Object reqShopping = req.shopping() == null ? null : normalizeShopping(req.shopping());
             row.setRecipeIds(assembler.toJson(recipeIds));
             row.setAvoidWarning(Boolean.TRUE.equals(req.avoidWarning()));
-            row.setShoppingJson(req.shopping() == null ? null : assembler.toJson(req.shopping()));
+            // 清单规则（11 第7课）：
+            //   换菜/重排/加菜（菜谱列表变了）→ 自动项按新菜谱重建、已勾自动项清空，手动项保留
+            //   菜谱没变 → 以客户端提交的 shopping（勾选/手动加项）为准；没提交就保留原值
+            if (!oldIds.equals(recipeIds)) {
+                Object manualSource = reqShopping != null ? reqShopping : assembler.parseObject(row.getShoppingJson());
+                row.setShoppingJson(assembler.toJson(mergeShopping(manualSource, loadRecipes(recipeIds))));
+            } else if (reqShopping != null) {
+                row.setShoppingJson(assembler.toJson(reqShopping));
+            }
             row.setUpdatedAt(now);
             tableMapper.updateById(row);
             return toVO(row);
@@ -168,7 +187,12 @@ public class MpTableService {
         row.setSortIndex(req.sortIndex() == null ? 0 : req.sortIndex());
         row.setRecipeIds(assembler.toJson(recipeIds));
         row.setAvoidWarning(Boolean.TRUE.equals(req.avoidWarning()));
-        row.setShoppingJson(req.shopping() == null ? null : assembler.toJson(req.shopping()));
+        Object reqShopping = req.shopping() == null ? null : normalizeShopping(req.shopping());
+        if (reqShopping != null) {
+            row.setShoppingJson(assembler.toJson(reqShopping));
+        } else if (!recipeIds.isEmpty()) {
+            row.setShoppingJson(assembler.toJson(mergeShopping(null, loadRecipes(recipeIds))));
+        }
         row.setUpdatedAt(now);
         tableMapper.insert(row);
         return toVO(row);
@@ -246,9 +270,242 @@ public class MpTableService {
                 t.getSortIndex(),
                 ids,
                 Boolean.TRUE.equals(t.getAvoidWarning()),
-                assembler.parseObject(t.getShoppingJson()),
+                resolveShopping(t, ids, recipeMap),
                 t.getUpdatedAt() == null ? null : t.getUpdatedAt().atOffset(ZoneOffset.UTC),
                 recipes);
+    }
+
+    /** 清单：优先用已存快照；还没存过（shopping_json 为空）时按菜谱食材现场生成一份（不落库） */
+    private Object resolveShopping(MpUserTable t, List<Long> ids, Map<Long, Recipe> recipeMap) {
+        Object stored = assembler.parseObject(t.getShoppingJson());
+        if (stored != null) {
+            return stored;
+        }
+        List<Recipe> recs = new ArrayList<>();
+        for (Long id : ids) {
+            Recipe r = recipeMap.get(id);
+            if (r != null) {
+                recs.add(r);
+            }
+        }
+        if (recs.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("groups", buildAutoGroups(recs));
+        return out;
+    }
+
+    private List<Recipe> loadRecipes(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        List<Recipe> found = recipeMapper.selectBatchIds(ids);
+        Map<Long, Recipe> map = new HashMap<>();
+        for (Recipe r : found) {
+            map.put(r.getId(), r);
+        }
+        List<Recipe> ordered = new ArrayList<>();
+        for (Long id : ids) {
+            Recipe r = map.get(id);
+            if (r != null) {
+                ordered.add(r);
+            }
+        }
+        return ordered;
+    }
+
+    /** 校验并规范化客户端提交的 shopping 结构（12 §五） */
+    @SuppressWarnings("unchecked")
+    private Object normalizeShopping(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (!(raw instanceof Map)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "shopping 格式不正确");
+        }
+        Object groupsRaw = ((Map<String, Object>) raw).get("groups");
+        if (groupsRaw == null) {
+            groupsRaw = List.of();
+        }
+        if (!(groupsRaw instanceof List)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "shopping.groups 必须是数组");
+        }
+        List<Map<String, Object>> groups = new ArrayList<>();
+        for (Object gRaw : (List<Object>) groupsRaw) {
+            if (!(gRaw instanceof Map)) {
+                continue;
+            }
+            Map<String, Object> g = (Map<String, Object>) gRaw;
+            Object nameRaw = g.get("name");
+            String gname = nameRaw == null ? "" : nameRaw.toString().trim();
+            if (gname.isEmpty()) {
+                gname = OTHER_GROUP;
+            }
+            Object itemsRaw = g.get("items");
+            List<Map<String, Object>> items = new ArrayList<>();
+            if (itemsRaw instanceof List) {
+                for (Object iRaw : (List<Object>) itemsRaw) {
+                    if (!(iRaw instanceof Map)) {
+                        continue;
+                    }
+                    Map<String, Object> it = (Map<String, Object>) iRaw;
+                    Object inameRaw = it.get("name");
+                    String iname = inameRaw == null ? "" : inameRaw.toString().trim();
+                    if (iname.isEmpty()) {
+                        continue;
+                    }
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("name", iname);
+                    item.put("amount", it.get("amount") == null ? "" : it.get("amount").toString().trim());
+                    item.put("checked", Boolean.TRUE.equals(it.get("checked")));
+                    item.put("manual", Boolean.TRUE.equals(it.get("manual")));
+                    items.add(item);
+                }
+            }
+            if (!items.isEmpty()) {
+                Map<String, Object> outGroup = new LinkedHashMap<>();
+                outGroup.put("name", gname);
+                outGroup.put("items", items);
+                groups.add(outGroup);
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("groups", groups);
+        return out;
+    }
+
+    /** 按这一桌的菜谱重建自动项：三组固定顺序；同名食材合并用量；全部未勾选 */
+    private List<Map<String, Object>> buildAutoGroups(List<Recipe> recipes) {
+        Map<String, Map<String, List<String>>> byGroup = new LinkedHashMap<>();
+        for (String gname : ING_GROUP_ORDER) {
+            byGroup.put(gname, new LinkedHashMap<>());
+        }
+        byGroup.put(OTHER_GROUP, new LinkedHashMap<>());
+        for (Recipe r : recipes) {
+            for (Ingredient ing : assembler.parseIngredients(r.getIngredients())) {
+                if (ing == null || ing.name() == null || ing.name().isBlank()) {
+                    continue;
+                }
+                String g = ing.group() == null ? "" : ing.group();
+                if (!byGroup.containsKey(g)) {
+                    g = OTHER_GROUP;
+                }
+                List<String> amounts = byGroup.get(g).computeIfAbsent(ing.name().trim(), k -> new ArrayList<>());
+                amounts.add(ing.amount() == null ? "" : ing.amount().trim());
+            }
+        }
+        List<Map<String, Object>> groups = new ArrayList<>();
+        List<String> order = new ArrayList<>(ING_GROUP_ORDER);
+        order.add(OTHER_GROUP);
+        for (String gname : order) {
+            Map<String, List<String>> names = byGroup.get(gname);
+            if (names == null || names.isEmpty()) {
+                continue;
+            }
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (Map.Entry<String, List<String>> e : names.entrySet()) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("name", e.getKey());
+                item.put("amount", mergeAmounts(e.getValue()));
+                item.put("checked", false);
+                item.put("manual", false);
+                items.add(item);
+            }
+            Map<String, Object> group = new LinkedHashMap<>();
+            group.put("name", gname);
+            group.put("items", items);
+            groups.add(group);
+        }
+        return groups;
+    }
+
+    /**
+     * 同名食材用量合并：完全相同只留一份；全是「数字+同单位」则求和；
+     * 单位不同或非数值则并列（不擅自换算，也不丢用量）。
+     */
+    private String mergeAmounts(List<String> amounts) {
+        List<String> distinct = new ArrayList<>();
+        for (String a : amounts) {
+            String t = a == null ? "" : a.trim();
+            if (!t.isEmpty() && !distinct.contains(t)) {
+                distinct.add(t);
+            }
+        }
+        if (distinct.isEmpty()) {
+            return "";
+        }
+        if (distinct.size() == 1) {
+            return distinct.get(0);
+        }
+        double sum = 0d;
+        String unit = null;
+        boolean numericOk = true;
+        for (String a : distinct) {
+            Matcher m = AMOUNT_PATTERN.matcher(a);
+            if (!m.matches()) {
+                numericOk = false;
+                break;
+            }
+            String u = m.group(2).trim();
+            if (unit == null) {
+                unit = u;
+            } else if (!unit.equals(u)) {
+                numericOk = false;
+                break;
+            }
+            sum += Double.parseDouble(m.group(1));
+        }
+        if (numericOk) {
+            String num = (sum == Math.rint(sum)) ? String.valueOf((long) sum) : String.valueOf(sum);
+            return num + (unit == null ? "" : unit);
+        }
+        return String.join(" + ", distinct);
+    }
+
+    /** 菜谱变了时的清单：新的自动组 + 从旧清单里保留下来的手动项（归「其他」组，保留勾选状态） */
+    @SuppressWarnings("unchecked")
+    private Object mergeShopping(Object manualSource, List<Recipe> recipes) {
+        List<Map<String, Object>> autoGroups = buildAutoGroups(recipes);
+        List<Map<String, Object>> manualItems = new ArrayList<>();
+        if (manualSource instanceof Map) {
+            Object gr = ((Map<String, Object>) manualSource).get("groups");
+            if (gr instanceof List) {
+                for (Object g : (List<Object>) gr) {
+                    if (!(g instanceof Map)) {
+                        continue;
+                    }
+                    Object its = ((Map<String, Object>) g).get("items");
+                    if (!(its instanceof List)) {
+                        continue;
+                    }
+                    for (Object i : (List<Object>) its) {
+                        if (!(i instanceof Map)) {
+                            continue;
+                        }
+                        Map<String, Object> it = (Map<String, Object>) i;
+                        if (Boolean.TRUE.equals(it.get("manual")) && it.get("name") != null) {
+                            Map<String, Object> m = new LinkedHashMap<>();
+                            m.put("name", it.get("name").toString());
+                            m.put("amount", it.get("amount") == null ? "" : it.get("amount").toString());
+                            m.put("checked", Boolean.TRUE.equals(it.get("checked")));
+                            m.put("manual", true);
+                            manualItems.add(m);
+                        }
+                    }
+                }
+            }
+        }
+        List<Map<String, Object>> groups = new ArrayList<>(autoGroups);
+        if (!manualItems.isEmpty()) {
+            Map<String, Object> other = new LinkedHashMap<>();
+            other.put("name", OTHER_GROUP);
+            other.put("items", manualItems);
+            groups.add(other);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("groups", groups);
+        return out;
     }
 
     private static LocalDate parseDate(String s, LocalDate defaultValue) {
