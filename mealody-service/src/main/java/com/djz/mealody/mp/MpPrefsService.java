@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
@@ -83,8 +84,9 @@ public class MpPrefsService {
         p.setAvoidCodes(toJson(req.avoidCodes()));
         p.setCuisineCodes(toJson(req.cuisineCodes()));
         p.setOnboardingDone(true);
-        // 服务器时间戳，不用客户端时钟覆盖
-        p.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
+        // 服务器时间戳，不用客户端时钟覆盖；截断到秒，与 MySQL DATETIME(0) 精度一致，
+        // 否则库里的值会被四舍五入，客户端拿回的 updatedAt 可能早于库值导致下次写入误报 409
+        p.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS));
         if (existing == null) {
             prefsMapper.insert(p);
         } else {
