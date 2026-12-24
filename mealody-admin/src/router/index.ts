@@ -18,6 +18,8 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/recipes' },
         { name: 'recipes', path: 'recipes', component: () => import('@/views/RecipesView.vue'), meta: { title: '菜谱管理' } },
+        { name: 'recipe-new', path: 'recipes/new', component: () => import('@/views/RecipeEditView.vue'), meta: { title: '新建菜谱', menu: 'recipes' } },
+        { name: 'recipe-edit', path: 'recipes/:id', component: () => import('@/views/RecipeEditView.vue'), meta: { title: '编辑菜谱', menu: 'recipes' } },
         { name: 'dicts', path: 'dicts', component: () => import('@/views/DictsView.vue'), meta: { title: '字典与标签' } },
         { name: 'posts', path: 'posts', component: () => import('@/views/PostsView.vue'), meta: { title: '帖子与轮播' } },
         { name: 'notices', path: 'notices', component: () => import('@/views/NoticesView.vue'), meta: { title: '公告' } }

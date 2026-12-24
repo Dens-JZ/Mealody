@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
@@ -14,6 +15,9 @@ const menus = [
   { name: 'posts', label: '帖子与轮播' },
   { name: 'notices', label: '公告' }
 ]
+
+// 子路由（如菜谱编辑）通过 meta.menu 归属到某个侧栏项
+const activeMenu = computed(() => (route.meta.menu as string | undefined) ?? (route.name as string))
 
 async function onLogout() {
   try {
@@ -36,7 +40,7 @@ async function onLogout() {
           :key="m.name"
           :to="{ name: m.name }"
           class="menu-item"
-          :class="{ active: route.name === m.name }"
+          :class="{ active: activeMenu === m.name }"
         >
           {{ m.label }}
         </router-link>

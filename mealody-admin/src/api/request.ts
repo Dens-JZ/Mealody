@@ -11,8 +11,8 @@ export interface ApiResult<T> {
 /**
  * 统一请求封装：
  * - credentials: 'include' 带后台 Session Cookie（09 §5.2）
- * - 解析 { code, message, data }，code !== 0 抛错
- * - HTTP 401：清登录态并回登录页
+ * - 解析 { code, message, data }，code !== 0 抛错并带后端 message
+ * - HTTP 401：清登录态并回登录页（登录接口除外：提示"账号或密码错误"）
  */
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const resp = await fetch(path, {
@@ -24,10 +24,11 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     }
   })
 
+  const body = (await resp.json().catch(() => null)) as ApiResult<T> | null
+
   if (resp.status === 401) {
     // 登录接口的 401 = 账号或密码错，提示后端文案，不清态不跳转
     if (path === '/api/admin/login') {
-      const body = await resp.json().catch(() => null)
       throw new Error(body?.message || '账号或密码错误')
     }
     const auth = useAuthStore()
@@ -35,15 +36,12 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     if (router.currentRoute.value.name !== 'login') {
       await router.push({ name: 'login' })
     }
-    throw new Error('未登录或会话失效')
+    throw new Error(body?.message || '未登录或会话失效')
   }
 
-  if (!resp.ok && resp.status !== 409) {
-    // 409 也走统一响应体解析，其余非 2xx 直接抛
+  if (!body) {
     throw new Error(`请求失败：HTTP ${resp.status}`)
   }
-
-  const body = (await resp.json()) as ApiResult<T>
   if (body.code !== 0) {
     throw new Error(body.message || '操作失败')
   }
