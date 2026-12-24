@@ -36,6 +36,12 @@
 			<artifactId>mybatis-plus-spring-boot3-starter</artifactId>
 			<version>3.5.9</version>
 		</dependency>
+		<!-- 3.5.9 起分页等 jsqlparser 相关能力拆成独立依赖，版本与 starter 对齐 -->
+		<dependency>
+			<groupId>com.baomidou</groupId>
+			<artifactId>mybatis-plus-jsqlparser</artifactId>
+			<version>3.5.9</version>
+		</dependency>
 
 		<!-- 只用 BCrypt 密码哈希，不引 Security 全家桶（09 §5.2） -->
 		<dependency>
