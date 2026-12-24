@@ -69,8 +69,10 @@
 					<text class="tips-text">{{ recipe.pairing }}</text>
 				</view>
 
-				<!-- 8. 加入今天这桌（今日桌接口在后续里程碑接入） -->
-				<button class="add-btn" @click="onAddToToday">加入今天这桌</button>
+				<!-- 8. 加入今天这桌（已在草稿里则显示「已在这桌里」不可再加） -->
+				<button class="add-btn" :class="{ 'add-btn-off': inTodayTable || adding }" :disabled="inTodayTable || adding" @click="onAddToToday">
+					{{ inTodayTable ? '已在这桌里' : (adding ? '添加中…' : '加入今天这桌') }}
+				</button>
 			</view>
 		</view>
 	</view>
@@ -78,9 +80,11 @@
 
 <script setup>
 	import { ref } from 'vue'
-	import { ensureLogin } from '@/common/auth.uts'
+	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+	import { normalizePrefs } from '@/common/prefs.uts'
 	import { fetchBootstrap, getDict } from '@/common/content.uts'
 	import { fetchRecipeDetail } from '@/common/recipes.uts'
+	import { fetchTables, saveTable } from '@/common/table.uts'
 
 	const recipe = ref<any>(null)
 	const loading = ref(true)
@@ -93,6 +97,46 @@
 	const parsedSteps = ref<any[]>([])
 
 	let recipeId = 0
+
+	// 是否已在今天的草稿桌里（在 → 按钮显示「已在这桌里」且不可点）
+	const inTodayTable = ref(false)
+	const adding = ref(false)
+	let avoidCodesArr : string[] = []
+
+	function todayStr() : string {
+		return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+	}
+
+	function refreshTodayState() {
+		fetchMe().then((me : any) => {
+			const p = normalizePrefs(me)
+			avoidCodesArr = p.avoidCodes == null ? [] : p.avoidCodes
+			return fetchTables()
+		}).then((tables : any[]) => {
+			const today = todayStr()
+			let draft : any = null
+			for (const t of tables) {
+				if (t.tableDate === today && t.status === 'draft') {
+					draft = t
+					break
+				}
+			}
+			inTodayTable.value = draft != null && draft.recipeIds != null && draft.recipeIds.includes(recipeId)
+		}).catch((e : any) => {
+			// 拿不到今日桌状态不阻塞详情展示，按钮仍可尝试加入
+		})
+	}
+
+	function hitsMyAvoid() : boolean {
+		const r = recipe.value
+		if (r == null || r.avoidTags == null) return false
+		for (const t of r.avoidTags) {
+			if (avoidCodesArr.includes(t)) {
+				return true
+			}
+		}
+		return false
+	}
 
 	function dictName(type : string, code : string) : string {
 		const dict = getDict(type)
@@ -176,6 +220,8 @@
 			parsedSteps.value = ps
 			computeDictNames(data)
 			loading.value = false
+			// 判断是否已在今天的草稿桌里（决定按钮显示「加入今天这桌」还是「已在这桌里」）
+			refreshTodayState()
 		}).catch((err : any) => {
 			loading.value = false
 			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
@@ -186,9 +232,68 @@
 		coverFailed.value = true
 	}
 
+	// 加入今天这桌：并入今天的草稿（没有草稿就新建一张草稿）；命中忌口不能加
 	function onAddToToday() {
-		// 今日桌的增删改接口在后续里程碑接入，先占位不假装成功
-		uni.showToast({ title: '「加入今天这桌」将在今日桌功能接入后可用', icon: 'none' })
+		if (adding.value || recipe.value == null) return
+		if (inTodayTable.value) {
+			uni.showToast({ title: '已在这桌里', icon: 'none' })
+			return
+		}
+		if (hitsMyAvoid()) {
+			uni.showToast({ title: '这道菜含你的忌口，不能加进今天这桌', icon: 'none' })
+			return
+		}
+		adding.value = true
+		const today = todayStr()
+		// 现拉一次 tables 拿最新草稿，避免基于过期数据写回
+		fetchTables().then((tables : any[]) => {
+			let draft : any = null
+			for (const t of tables) {
+				if (t.tableDate === today && t.status === 'draft') {
+					draft = t
+					break
+				}
+			}
+			let payload : any
+			if (draft == null) {
+				payload = {
+					tableDate: today, name: null, status: 'draft', sortIndex: 0,
+					recipeIds: [recipeId], avoidWarning: false, updatedAt: null
+				}
+			} else {
+				const ids : number[] = draft.recipeIds == null ? [] : draft.recipeIds.slice(0)
+				for (const id of ids) {
+					if (id === recipeId) {
+						adding.value = false
+						inTodayTable.value = true
+						uni.showToast({ title: '已在这桌里', icon: 'none' })
+						return
+					}
+				}
+				ids.push(recipeId)
+				payload = {
+					id: draft.id, tableDate: draft.tableDate,
+					name: draft.name == null ? null : draft.name, status: 'draft',
+					sortIndex: draft.sortIndex == null ? 0 : draft.sortIndex,
+					recipeIds: ids, avoidWarning: draft.avoidWarning === true, updatedAt: draft.updatedAt
+				}
+			}
+			saveTable(payload).then((_ : any) => {
+				adding.value = false
+				inTodayTable.value = true
+				uni.showToast({ title: '已加入今天这桌', icon: 'none' })
+			}).catch((err : any) => {
+				adding.value = false
+				if (!(err && err.toasted)) {
+					uni.showToast({ title: (err && err.message) ? err.message : '加入失败，请重试', icon: 'none' })
+				}
+			})
+		}).catch((err : any) => {
+			adding.value = false
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '加载失败，请重试', icon: 'none' })
+			}
+		})
 	}
 
 	onLoad((query : any) => {
@@ -240,4 +345,5 @@
 	.tips-text { font-size: 14px; line-height: 22px; color: #6b6054; }
 
 	.add-btn { margin-top: 24px; height: 46px; line-height: 46px; border-radius: 23px; background-color: #3d342c; color: #ffffff; font-size: 16px; }
+	.add-btn-off { background-color: #cfc4b0; }
 </style>

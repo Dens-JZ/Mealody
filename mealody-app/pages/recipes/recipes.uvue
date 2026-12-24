@@ -1,5 +1,5 @@
 <template>
-	<view class="page">
+	<view class="page" :class="{ 'page-pick': selecting }">
 		<!-- 搜索 + 配一桌 -->
 		<view class="top-row">
 			<input
@@ -11,8 +11,8 @@
 				@input="onKeywordInput"
 				@confirm="onSearch"
 			/>
-			<view class="plan-btn" @click="onPlanTable">
-				<text class="plan-text">配一桌</text>
+			<view class="plan-btn" :class="{ 'plan-btn-on': selecting }" @click="onPlanClick">
+				<text class="plan-text">{{ selecting ? '取消' : '配一桌' }}</text>
 			</view>
 		</view>
 
@@ -75,9 +75,15 @@
 			<button class="btn-ghost" @click="clearFilters">清空筛选</button>
 		</view>
 
-		<!-- 菜谱卡片：封面、菜名、菜系、耗时 -->
+		<!-- 菜谱卡片：封面、菜名、菜系、耗时；配一桌模式下可多选 -->
 		<view v-else class="list">
-			<view v-for="item in list" :key="item.id" class="card" @click="openDetail(item)">
+			<view
+				v-for="item in list"
+				:key="item.id"
+				class="card"
+				:class="{ 'card-selected': selecting && isSelected(item.id), 'card-avoid': selecting && hitsAvoid(item) }"
+				@click="onCardClick(item)"
+			>
 				<view class="cover">
 					<image
 						v-if="item.coverImageUrl && !item.coverFailed"
@@ -94,6 +100,26 @@
 						<text class="badge">{{ dictName('cuisine', item.cuisineCode) }}</text>
 					</view>
 					<text class="card-meta">{{ minutesText(item.minutes) }} · {{ dictName('dish_category', item.dishType) }}</text>
+					<text v-if="selecting && hitsAvoid(item)" class="avoid-hint">含忌口（{{ avoidNames(item) }}），不能选</text>
+				</view>
+				<view v-if="selecting" class="pick" :class="{ 'pick-on': isSelected(item.id) }">
+					<text v-if="isSelected(item.id)" class="pick-mark">✓</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 配一桌底部操作条：已选 N 道 + 荤素汤结构 + 加入 / 替换 -->
+		<view v-if="selecting" class="bottom-bar">
+			<view class="bar-info">
+				<text class="bar-count">已选 {{ selectedRecipes.length }} 道</text>
+				<text class="bar-struct">荤 {{ meatCount }} · 素 {{ vegCount }} · 汤 {{ soupCount }}</text>
+			</view>
+			<view class="bar-btns">
+				<view class="bar-btn bar-ghost" @click="onReplace">
+					<text class="bar-ghost-text">替换今日这桌</text>
+				</view>
+				<view class="bar-btn bar-primary" @click="onAddToToday">
+					<text class="bar-primary-text">加入今天这桌</text>
 				</view>
 			</view>
 		</view>
@@ -102,9 +128,11 @@
 
 <script setup>
 	import { ref } from 'vue'
-	import { ensureLogin } from '@/common/auth.uts'
+	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+	import { normalizePrefs } from '@/common/prefs.uts'
 	import { fetchBootstrap, refreshBootstrap, getDict } from '@/common/content.uts'
 	import { fetchRecipes } from '@/common/recipes.uts'
+	import { fetchTables, saveTable } from '@/common/table.uts'
 
 	let firstShow = true
 
@@ -117,6 +145,19 @@
 	const list = ref<any[]>([])
 	const loading = ref(false)
 	const errorMsg = ref('')
+
+	// ---- 配一桌（多选）状态 ----
+	const selecting = ref(false)
+	const selectedRecipes = ref<any[]>([])
+	const avoidCodes = ref<string[]>([])
+	const meatCount = ref(0)
+	const vegCount = ref(0)
+	const soupCount = ref(0)
+	const submitting = ref(false)
+
+	function dateTodayStr() : string {
+		return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+	}
 
 	// 筛选 chips 选项全部来自 bootstrap 字典（停用的字典项服务端已过滤）
 	function applyOptions() {
@@ -194,9 +235,234 @@
 		})
 	}
 
-	function onPlanTable() {
-		// 第 6 课实现多选配一桌，这里先占位
-		uni.showToast({ title: '「配一桌」将在第 6 课实现', icon: 'none' })
+	// ---------- 配一桌：进入 / 退出多选 ----------
+
+	function onPlanClick() {
+		if (selecting.value) {
+			exitSelecting()
+			return
+		}
+		if (!ensureLogin()) return
+		// 进入多选先拉设置：忌口是硬约束，命中的菜不能选进这桌
+		submitting.value = true
+		fetchMe().then((me : any) => {
+			const p = normalizePrefs(me)
+			avoidCodes.value = p.avoidCodes == null ? [] : p.avoidCodes
+			selectedRecipes.value = []
+			refreshStruct()
+			selecting.value = true
+			submitting.value = false
+		}).catch((err : any) => {
+			submitting.value = false
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '加载设置失败', icon: 'none' })
+			}
+		})
+	}
+
+	function exitSelecting() {
+		selecting.value = false
+		selectedRecipes.value = []
+		refreshStruct()
+	}
+
+	// 荤素汤结构（与 14 号算法同一映射：荤菜/下饭→荤；素菜/快手→素；汤→汤）
+	function slotOfDish(dishType : string) : string {
+		if (dishType === 'huncai' || dishType === 'xiafan') return 'meat'
+		if (dishType === 'sucai' || dishType === 'kuaishou') return 'veg'
+		if (dishType === 'tang') return 'soup'
+		return 'other'
+	}
+
+	function refreshStruct() {
+		let meat = 0
+		let veg = 0
+		let soup = 0
+		for (const r of selectedRecipes.value) {
+			const s = slotOfDish(r.dishType)
+			if (s === 'meat') {
+				meat++
+			} else if (s === 'veg') {
+				veg++
+			} else if (s === 'soup') {
+				soup++
+			}
+		}
+		meatCount.value = meat
+		vegCount.value = veg
+		soupCount.value = soup
+	}
+
+	function hitsAvoid(item : any) : boolean {
+		const tags : string[] = item != null && item.avoidTags != null ? item.avoidTags : []
+		for (const t of tags) {
+			if (avoidCodes.value.includes(t)) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function avoidNames(item : any) : string {
+		const names : string[] = []
+		const tags : string[] = item != null && item.avoidTags != null ? item.avoidTags : []
+		for (const t of tags) {
+			if (avoidCodes.value.includes(t)) {
+				names.push(dictName('avoid', t))
+			}
+		}
+		return names.join('、')
+	}
+
+	function isSelected(id : number) : boolean {
+		for (const r of selectedRecipes.value) {
+			if (r.id === id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function onCardClick(item : any) {
+		if (!selecting.value) {
+			openDetail(item)
+			return
+		}
+		// 命中忌口的菜不能选进这桌
+		if (hitsAvoid(item)) {
+			uni.showToast({ title: '「' + item.name + '」含忌口（' + avoidNames(item) + '），不能选进这桌', icon: 'none' })
+			return
+		}
+		for (let i = 0; i < selectedRecipes.value.length; i++) {
+			if (selectedRecipes.value[i].id === item.id) {
+				selectedRecipes.value.splice(i, 1)
+				refreshStruct()
+				return
+			}
+		}
+		selectedRecipes.value.push(item)
+		refreshStruct()
+	}
+
+	// ---------- 加入 / 替换今日这桌 ----------
+
+	function findTodayDraft(tables : any[]) : any {
+		const today = dateTodayStr()
+		for (const t of tables) {
+			if (t.tableDate === today && t.status === 'draft') {
+				return t
+			}
+		}
+		return null
+	}
+
+	function afterSaved(msg : string) {
+		submitting.value = false
+		uni.showToast({ title: msg, icon: 'none' })
+		exitSelecting()
+		// 完成后回今日页（今日页 onShow 会重新对齐当前草稿并展示）
+		uni.switchTab({ url: '/pages/index/index' })
+	}
+
+	function showSaveErr(err : any) {
+		submitting.value = false
+		if (err && err.code === 40901) {
+			uni.showToast({ title: '今日桌已在别处更新，请重试', icon: 'none' })
+			return
+		}
+		if (!(err && err.toasted)) {
+			uni.showToast({ title: (err && err.message) ? err.message : '保存失败，请重试', icon: 'none' })
+		}
+	}
+
+	// 加入今天这桌：并入当前草稿并去重（没有草稿就用选中的菜新建草稿，不丢已选的菜）
+	function onAddToToday() {
+		if (submitting.value) return
+		if (selectedRecipes.value.length === 0) {
+			uni.showToast({ title: '先选几道菜', icon: 'none' })
+			return
+		}
+		submitting.value = true
+		const today = dateTodayStr()
+		const chosenIds : number[] = selectedRecipes.value.map((r : any) => r.id)
+		fetchTables().then((tables : any[]) => {
+			const draft = findTodayDraft(tables)
+			let payload : any
+			if (draft == null) {
+				payload = {
+					tableDate: today, name: null, status: 'draft', sortIndex: 0,
+					recipeIds: chosenIds, avoidWarning: false, updatedAt: null
+				}
+			} else {
+				const ids : number[] = draft.recipeIds == null ? [] : draft.recipeIds.slice(0)
+				for (const id of chosenIds) {
+					if (!ids.includes(id)) {
+						ids.push(id)
+					}
+				}
+				payload = {
+					id: draft.id, tableDate: draft.tableDate,
+					name: draft.name == null ? null : draft.name, status: 'draft',
+					sortIndex: draft.sortIndex == null ? 0 : draft.sortIndex,
+					recipeIds: ids, avoidWarning: draft.avoidWarning === true, updatedAt: draft.updatedAt
+				}
+			}
+			saveTable(payload).then((_ : any) => {
+				afterSaved('已加入今天这桌')
+			}).catch((err : any) => {
+				showSaveErr(err)
+			})
+		}).catch((err : any) => {
+			showSaveErr(err)
+		})
+	}
+
+	function onReplace() {
+		if (submitting.value) return
+		if (selectedRecipes.value.length === 0) {
+			uni.showToast({ title: '先选几道菜', icon: 'none' })
+			return
+		}
+		uni.showModal({
+			title: '替换今日这桌',
+			content: '用选中的 ' + selectedRecipes.value.length + ' 道菜替换今天的草稿桌？',
+			success: (res : any) => {
+				if (res.confirm) {
+					doReplace()
+				}
+			}
+		})
+	}
+
+	// 替换今日这桌：用选中的菜组成新的草稿桌（没有草稿就新建）
+	function doReplace() {
+		submitting.value = true
+		const today = dateTodayStr()
+		const chosenIds : number[] = selectedRecipes.value.map((r : any) => r.id)
+		fetchTables().then((tables : any[]) => {
+			const draft = findTodayDraft(tables)
+			let payload : any
+			if (draft == null) {
+				payload = {
+					tableDate: today, name: null, status: 'draft', sortIndex: 0,
+					recipeIds: chosenIds, avoidWarning: false, updatedAt: null
+				}
+			} else {
+				payload = {
+					id: draft.id, tableDate: draft.tableDate,
+					name: draft.name == null ? null : draft.name, status: 'draft',
+					sortIndex: draft.sortIndex == null ? 0 : draft.sortIndex,
+					recipeIds: chosenIds, avoidWarning: draft.avoidWarning === true, updatedAt: draft.updatedAt
+				}
+			}
+			saveTable(payload).then((_ : any) => {
+				afterSaved('已替换今日这桌')
+			}).catch((err : any) => {
+				showSaveErr(err)
+			})
+		}).catch((err : any) => {
+			showSaveErr(err)
+		})
 	}
 
 	onLoad(() => {
@@ -238,10 +504,12 @@
 
 <style>
 	.page { min-height: 100vh; padding: 12px 16px 32px; background-color: #f7f1e6; }
+	.page-pick { padding-bottom: 96px; }
 
 	.top-row { display: flex; flex-direction: row; align-items: center; }
 	.search-input { flex: 1; height: 40px; padding: 0 14px; border-radius: 20px; background-color: #fffdf8; border: 1px solid #e5dcc9; font-size: 14px; color: #3d342c; }
 	.plan-btn { margin-left: 10px; padding: 9px 14px; border-radius: 20px; background-color: #3d342c; }
+	.plan-btn-on { background-color: #8c7f70; }
 	.plan-text { font-size: 13px; color: #ffffff; }
 
 	.filter-block { margin-top: 10px; }
@@ -258,7 +526,9 @@
 	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
 
 	.list { margin-top: 8px; }
-	.card { display: flex; flex-direction: row; align-items: center; margin-top: 10px; padding: 10px; border-radius: 12px; background-color: #fffdf8; }
+	.card { display: flex; flex-direction: row; align-items: center; margin-top: 10px; padding: 10px; border-radius: 12px; background-color: #fffdf8; border: 1px solid transparent; }
+	.card-selected { border-color: #c96f4a; background-color: #fbf3ec; }
+	.card-avoid { opacity: 0.55; }
 	.cover { width: 78px; height: 78px; border-radius: 10px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 	.cover-img { width: 78px; height: 78px; }
 	.cover-emoji { font-size: 34px; }
@@ -267,4 +537,19 @@
 	.card-name { font-size: 16px; font-weight: 600; color: #3d342c; }
 	.badge { padding: 2px 8px; border-radius: 10px; background-color: #f3e6dd; font-size: 11px; color: #c96f4a; }
 	.card-meta { display: block; margin-top: 6px; font-size: 12px; color: #8c7f70; }
+	.avoid-hint { display: block; margin-top: 4px; font-size: 11px; color: #b3402e; }
+	.pick { width: 24px; height: 24px; border-radius: 12px; border: 1px solid #cfc4b0; margin-left: 8px; display: flex; align-items: center; justify-content: center; }
+	.pick-on { background-color: #c96f4a; border-color: #c96f4a; }
+	.pick-mark { font-size: 13px; color: #ffffff; }
+
+	.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background-color: #fffdf8; border-top: 1px solid #e5dcc9; padding: 10px 16px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+	.bar-info { display: flex; flex-direction: column; }
+	.bar-count { font-size: 14px; font-weight: 600; color: #3d342c; }
+	.bar-struct { margin-top: 2px; font-size: 12px; color: #8c7f70; }
+	.bar-btns { display: flex; flex-direction: row; align-items: center; }
+	.bar-btn { padding: 9px 14px; border-radius: 18px; margin-left: 8px; }
+	.bar-ghost { border: 1px solid #e5dcc9; background-color: #ffffff; }
+	.bar-primary { background-color: #3d342c; }
+	.bar-ghost-text { font-size: 13px; color: #3d342c; }
+	.bar-primary-text { font-size: 13px; color: #ffffff; }
 </style>
