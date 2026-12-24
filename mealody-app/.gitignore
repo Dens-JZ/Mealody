@@ -2,3 +2,5 @@ unpackage/
 .DS_Store
 .hbuilderx/
 .hbuilderv/
+# HBuilderX 编译时自动生成的平台插件配置（非工程文件）
+platformConfig.json

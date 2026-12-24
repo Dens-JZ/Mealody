@@ -28,7 +28,7 @@
 		{
 			"path": "pages/recipe/recipe",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "菜谱详情"
 			}
 		},
 		{
@@ -40,7 +40,7 @@
 		{
 			"path": "pages/settings/settings",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "推荐设置"
 			}
 		},
 		{
