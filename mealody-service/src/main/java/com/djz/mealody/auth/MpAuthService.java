@@ -5,9 +5,10 @@ import com.djz.mealody.common.BizException;
 import com.djz.mealody.common.ErrorCode;
 import com.djz.mealody.mp.entity.MpUser;
 import com.djz.mealody.mp.mapper.MpUserMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class MpAuthService {
 
     private final MpUserMapper mpUserMapper;
     private final StringRedisTemplate redis;
+    private final ObjectMapper objectMapper;
 
     @Value("${wechat.appid:}")
     private String appid;
@@ -95,18 +97,26 @@ public class MpAuthService {
         if (appid == null || appid.isBlank() || appsecret == null || appsecret.isBlank()) {
             throw new BizException(ErrorCode.SERVER_ERROR, "微信登录未配置：缺少 WECHAT_APPID / WECHAT_APPSECRET");
         }
-        Map<String, Object> resp;
+        // 微信 jscode2session 的响应头是 Content-Type: text/plain，不是 application/json，
+        // 不能直接按 Map 反序列化（没有匹配的 HttpMessageConverter）；先读 String 再自己解析 JSON
+        String raw;
         try {
-            resp = restClient.get()
+            raw = restClient.get()
                     .uri("https://api.weixin.qq.com/sns/jscode2session?appid={appid}&secret={secret}&js_code={code}&grant_type=authorization_code",
                             appid, appsecret, code)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+                    .body(String.class);
         } catch (Exception e) {
             throw new BizException(ErrorCode.SERVER_ERROR, "调用微信登录接口失败：" + e.getMessage());
         }
-        if (resp == null) {
+        if (raw == null || raw.isBlank()) {
             throw new BizException(ErrorCode.SERVER_ERROR, "微信登录接口无响应");
+        }
+        Map<String, Object> resp;
+        try {
+            resp = objectMapper.readValue(raw, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.SERVER_ERROR, "微信登录响应解析失败：" + e.getMessage());
         }
         Object openid = resp.get("openid");
         if (openid == null || openid.toString().isBlank()) {
