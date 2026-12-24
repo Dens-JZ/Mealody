@@ -1,6 +1,15 @@
 <template>
-	<view>
-		<text class="page-title">这里是关于</text>
+	<view class="page">
+		<view class="brand-box">
+			<text class="brand">食序 Mealody</text>
+			<text class="version">版本 v0.1.0（MVP）</text>
+		</view>
+
+		<view class="card">
+			<text class="para">食序是一个懂你口味、帮你把今天这一桌菜安排明白的饮食规划小程序。</text>
+			<text class="para">菜谱、字典、帖子与公告内容由运营后台统一维护，小程序只做展示。</text>
+			<text class="para">推荐设置、今日桌、清单和历史记录保存在服务器，登录后跨设备可用。</text>
+		</view>
 	</view>
 </template>
 
@@ -8,9 +17,12 @@
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 32px 20px; background-color: #f7f1e6; }
+
+	.brand-box { display: flex; flex-direction: column; align-items: center; margin: 24px 0 28px; }
+	.brand { font-size: 26px; font-weight: 600; color: #3d342c; }
+	.version { margin-top: 8px; font-size: 12px; color: #8c7f70; }
+
+	.card { background-color: #fffdf8; border-radius: 12px; padding: 18px 16px; }
+	.para { display: block; font-size: 14px; line-height: 24px; color: #6b6054; margin-bottom: 10px; }
 </style>

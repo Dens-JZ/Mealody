@@ -69,8 +69,9 @@
 					<text class="tips-text">{{ recipe.pairing }}</text>
 				</view>
 
-				<!-- 8. 加入今天这桌（已在草稿里则显示「已在这桌里」不可再加） -->
-				<button class="add-btn" :class="{ 'add-btn-off': inTodayTable || adding }" :disabled="inTodayTable || adding" @click="onAddToToday">
+				<!-- 8. 加入今天这桌（已下架菜仅供历史查看不可再加；已在草稿里则显示「已在这桌里」不可再点） -->
+				<text v-if="recipe.status !== 'published'" class="off-note">这道菜已下架，仅供历史记录查看</text>
+				<button v-if="recipe.status === 'published'" class="add-btn" :class="{ 'add-btn-off': inTodayTable || adding }" :disabled="inTodayTable || adding" @click="onAddToToday">
 					{{ inTodayTable ? '已在这桌里' : (adding ? '添加中…' : '加入今天这桌') }}
 				</button>
 			</view>
@@ -346,4 +347,5 @@
 
 	.add-btn { margin-top: 24px; height: 46px; line-height: 46px; border-radius: 23px; background-color: #3d342c; color: #ffffff; font-size: 16px; }
 	.add-btn-off { background-color: #cfc4b0; }
+	.off-note { display: block; margin-top: 24px; text-align: center; font-size: 13px; color: #8c7f70; }
 </style>

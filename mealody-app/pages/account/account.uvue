@@ -1,16 +1,49 @@
 <template>
-	<view>
-		<text class="page-title">这里是登录状态</text>
+	<view class="page">
+		<view class="card">
+			<view class="row">
+				<text class="label">当前状态</text>
+				<text class="value ok">已登录</text>
+			</view>
+			<view class="row">
+				<text class="label">说明</text>
+				<text class="value">推荐设置、今日桌、清单和历史保存在服务器；本机只保存登录凭证。退出后需要重新微信登录。</text>
+			</view>
+		</view>
+
+		<button class="logout-btn" @click="onLogout">退出登录</button>
 	</view>
 </template>
 
 <script setup>
+	import { ensureLogin, logout } from '@/common/auth.uts'
+
+	function onLogout() {
+		uni.showModal({
+			title: '退出登录',
+			content: '退出后需要重新微信登录才能使用。',
+			success: (res : any) => {
+				if (res.confirm) {
+					// 通知后端作废 token + 清本机 token + reLaunch 回登录页
+					logout()
+				}
+			}
+		})
+	}
+
+	onShow(() => {
+		ensureLogin()
+	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 20px 16px; background-color: #f7f1e6; }
+
+	.card { background-color: #fffdf8; border-radius: 12px; padding: 4px 16px; margin-bottom: 24px; }
+	.row { padding: 14px 0; border-bottom: 1px solid #f0e8da; display: flex; flex-direction: row; align-items: flex-start; }
+	.label { width: 70px; font-size: 14px; color: #8c7f70; }
+	.value { flex: 1; font-size: 14px; color: #3d342c; line-height: 22px; }
+	.value.ok { color: #3d6b33; font-weight: 600; }
+
+	.logout-btn { height: 46px; line-height: 46px; border-radius: 23px; background-color: #fffdf8; color: #b3402e; border: 1px solid #e3c4bc; font-size: 15px; }
 </style>

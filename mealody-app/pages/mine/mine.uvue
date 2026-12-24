@@ -1,29 +1,127 @@
 <template>
 	<view class="page">
-		<text class="page-title">这里是「我的」页</text>
-		<view class="menu-item" @click="toSettings">
-			<text class="menu-text">推荐设置</text>
-			<text class="menu-arrow">›</text>
+		<!-- 顶部身份区：只显示登录状态（食序不采集昵称头像） -->
+		<view class="profile-card">
+			<view class="avatar">
+				<text class="avatar-text">食</text>
+			</view>
+			<view class="profile-main">
+				<text class="profile-title">已登录</text>
+				<text class="profile-sub">推荐设置与今日桌都保存在服务器</text>
+			</view>
 		</view>
+
+		<view class="group">
+			<view class="menu-item" @click="to('/pages/settings/settings')">
+				<text class="menu-text">推荐设置</text>
+				<view class="menu-right">
+					<text class="menu-summary">{{ summary }}</text>
+					<text class="menu-arrow">›</text>
+				</view>
+			</view>
+			<view class="menu-item" @click="to('/pages/account/account')">
+				<text class="menu-text">登录状态</text>
+				<text class="menu-arrow">›</text>
+			</view>
+			<view class="menu-item" @click="to('/pages/about/about')">
+				<text class="menu-text">关于</text>
+				<text class="menu-arrow">›</text>
+			</view>
+		</view>
+
+		<!-- 清除账号数据：放最后，必须二次确认 -->
+		<view class="group">
+			<view class="menu-item" @click="onClearData">
+				<text class="menu-text danger">清除账号数据</text>
+				<text class="menu-arrow">›</text>
+			</view>
+		</view>
+
+		<text class="foot-note">清除数据会删除推荐设置、今日桌、清单和历史，且无法恢复。</text>
 	</view>
 </template>
 
 <script setup>
-	import { ensureLogin } from '@/common/auth.uts'
+	import { ref } from 'vue'
+	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+	import { normalizePrefs } from '@/common/prefs.uts'
+	import { request } from '@/common/request.uts'
+
+	const summary = ref('')
+
+	function loadSummary() {
+		fetchMe().then((me : any) => {
+			const p = normalizePrefs(me)
+			summary.value = p.peopleCount + ' 人 · ' + p.dishCount + ' 道'
+		}).catch((e : any) => {
+			// 摘要拿不到不阻塞入口，保留空摘要
+		})
+	}
+
+	function to(url : string) {
+		uni.navigateTo({ url: url })
+	}
+
+	// 清除账号数据：二次确认后才调接口
+	function onClearData() {
+		uni.showModal({
+			title: '清除账号数据',
+			content: '将删除你的推荐设置、今日桌、清单和历史，且无法恢复。',
+			confirmText: '继续',
+			success: (res : any) => {
+				if (!res.confirm) return
+				uni.showModal({
+					title: '再次确认',
+					content: '真的要清除全部账号数据吗？此操作不可恢复。',
+					confirmText: '确认清除',
+					success: (res2 : any) => {
+						if (res2.confirm) {
+							doClear()
+						}
+					}
+				})
+			}
+		})
+	}
+
+	function doClear() {
+		uni.showLoading({ title: '清除中…' })
+		request('/api/mp/me/data', 'DELETE', null, true).then((_ : any) => {
+			uni.hideLoading()
+			uni.showToast({ title: '已清除，请重新完成引导', icon: 'none' })
+			// 服务器数据已空：onboardingDone=false，重新走首次引导
+			uni.reLaunch({ url: '/pages/settings/settings?from=onboarding' })
+		}).catch((err : any) => {
+			uni.hideLoading()
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '清除失败，请重试', icon: 'none' })
+			}
+		})
+	}
 
 	onShow(() => {
-		ensureLogin()
+		if (!ensureLogin()) return
+		loadSummary()
 	})
-
-	function toSettings() {
-		uni.navigateTo({ url: '/pages/settings/settings' })
-	}
 </script>
 
 <style>
-	.page { padding: 24px 16px; }
-	.page-title { display: block; font-size: 16px; color: #3d342c; margin-bottom: 16px; }
-	.menu-item { display: flex; flex-direction: row; justify-content: space-between; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 16px; }
+	.page { min-height: 100vh; padding: 20px 16px 40px; background-color: #f7f1e6; }
+
+	.profile-card { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+	.avatar { width: 48px; height: 48px; border-radius: 24px; background-color: #3d342c; display: flex; align-items: center; justify-content: center; }
+	.avatar-text { font-size: 20px; color: #ffffff; }
+	.profile-main { margin-left: 12px; display: flex; flex-direction: column; }
+	.profile-title { font-size: 16px; font-weight: 600; color: #3d342c; }
+	.profile-sub { margin-top: 4px; font-size: 12px; color: #8c7f70; }
+
+	.group { background-color: #fffdf8; border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+	.menu-item { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 15px 16px; border-bottom: 1px solid #f0e8da; }
 	.menu-text { font-size: 15px; color: #3d342c; }
+	.menu-text.danger { color: #b3402e; }
+	.menu-right { display: flex; flex-direction: row; align-items: center; }
+	.menu-summary { font-size: 13px; color: #8c7f70; margin-right: 6px; }
 	.menu-arrow { font-size: 18px; color: #9a8f82; }
+
+	.foot-note { display: block; margin-top: 8px; padding: 0 4px; font-size: 12px; color: #9a8f82; line-height: 18px; }
 </style>

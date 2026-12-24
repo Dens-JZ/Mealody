@@ -46,13 +46,13 @@
 		{
 			"path": "pages/account/account",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "登录状态"
 			}
 		},
 		{
 			"path": "pages/about/about",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "关于"
 			}
 		},
 		{
