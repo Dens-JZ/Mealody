@@ -26,6 +26,7 @@ export function wxLogin() {
 			provider: 'weixin',
 			success: (res) => {
 				if (res.code) {
+					console.log('微信返回的code:',res.code)
 					resolve(res.code)
 					return
 				}

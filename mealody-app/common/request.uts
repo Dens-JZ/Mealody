@@ -28,8 +28,9 @@ export function request(path, method, data, needAuth = true) {
 			data: data,
 			success: (res) => {
 				const body: any = res.data || {}
-				// 出口 2：HTTP 401 或业务码 40101 → 清 token 回登录页
-				if (res.statusCode === 401 || body.code === 40101) {
+				// 出口 2：需要登录的请求遇到 HTTP 401 或业务码 40101 → 清 token 回登录页
+				// 登录接口（needAuth=false）的 401 是"登录失败"（如微信 code 无效），不能当会话失效处理
+				if (needAuth && (res.statusCode === 401 || body.code === 40101)) {
 					handleUnauthorized()
 					reject({ code: 40101, message: '未登录或会话失效', toasted: true })
 					return

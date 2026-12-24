@@ -1,13 +1,21 @@
 <template>
 	<view>
-		<text>这里是食谱库</text>
+		<text class="page-title">这里是食谱库</text>
 	</view>
 </template>
 
 <script setup>
-		
+	import { ensureLogin } from '@/common/auth.uts'
+
+	onShow(() => {
+		ensureLogin()
+	})
 </script>
 
 <style>
-		
+	.page-title {
+		margin: 24px;
+		font-size: 16px;
+		color: #3d342c;
+	}
 </style>
