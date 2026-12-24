@@ -1,0 +1,77 @@
+import { TOKEN_KEY, LOGIN_PAGE } from './config.uts'
+import { request } from './request.uts'
+
+// 读 token：key 不存在时同步接口可能返回空字符串，空串也算未登录
+export function getToken() {
+	const raw = uni.getStorageSync(TOKEN_KEY)
+	if (raw === null || raw === undefined || raw === '') {
+		return ''
+	}
+	return '' + raw
+}
+
+export function saveToken(token) {
+	// 只存 token 字符串本身，不要存整个返回对象
+	uni.setStorageSync(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+	uni.removeStorageSync(TOKEN_KEY)
+}
+
+// 调 uni.login 拿微信 code（包成 Promise，方便 .then）
+export function wxLogin() {
+	return new Promise<string>((resolve, reject) => {
+		uni.login({
+			provider: 'weixin',
+			success: (res) => {
+				if (res.code) {
+					resolve(res.code)
+					return
+				}
+				reject({ code: -1, message: '微信登录失败，请重试', toasted: false })
+			},
+			fail: (err) => {
+				console.error('uni.login 失败：', err)
+				reject({ code: -1, message: '微信登录失败，请重试', toasted: false })
+			}
+		})
+	})
+}
+
+// 完整登录：code → 后端换 token → 存 token
+export function login() {
+	return wxLogin().then((code) => {
+		// needAuth=false：登录接口不需要 token，且在拦截器白名单里
+		return request('/api/mp/auth/wechat', 'POST', { code: code }, false)
+	}).then((data: any) => {
+		saveToken(data.token)
+		return data
+	})
+}
+
+// 拉当前用户：{ onboardingDone, prefs }
+export function fetchMe() {
+	return request('/api/mp/me', 'GET', null, true)
+}
+
+// 未登录拦截：没有 token 就回登录页，返回 false 让页面停止后续逻辑
+export function ensureLogin() {
+	if (getToken()) {
+		return true
+	}
+	uni.reLaunch({
+		url: LOGIN_PAGE,
+		fail: (err) => console.error('reLaunch 失败：', err)
+	})
+	return false
+}
+
+// 退出登录（第 9 课接按钮用，先把函数备好）
+export function logout() {
+	// 通知后端作废 token；不管成败都清本地并回登录页
+	return request('/api/mp/auth/logout', 'POST', null, true).catch(() => {}).then(() => {
+		clearToken()
+		uni.reLaunch({ url: LOGIN_PAGE })
+	})
+}

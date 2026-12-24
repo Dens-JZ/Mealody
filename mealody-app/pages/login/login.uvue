@@ -1,21 +1,127 @@
 <template>
-	<view>
-		<h2>这里是登录页</h2>
-		<button @click="enter">进入今日页（临时入口）</button>
+	<view class="page">
+		<view class="hero">
+			<text class="brand">食序</text>
+			<text class="slogan">今天吃什么，交给我来配</text>
+		</view>
+
+		<view class="notice">
+			<text class="notice-title">使用前请先登录</text>
+			<text class="notice-text">推荐设置、今日桌、清单和历史都保存在服务器，需要登录后才能使用。</text>
+		</view>
+
+		<button class="login-btn" :loading="loading" :disabled="loading" @click="onWechatLogin">
+			{{ loading ? '登录中...' : '微信登录' }}
+		</button>
 	</view>
 </template>
 
 <script setup>
-	function enter() {
+	import { ref } from 'vue'
+	import { getToken, login, fetchMe } from '@/common/auth.uts'
+
+	const loading = ref(false)
+
+	function goHome() {
 		uni.switchTab({
 			url: '/pages/index/index',
-			fail: (err) => {
-				console.error('switchTab 失败：', err)
+			fail: (err) => console.error('switchTab 失败：', err)
+		})
+	}
+
+	// 进入登录页：本机有 token 就先验一次，有效直接进今日页（杀进程后免重登）
+	onLoad(() => {
+		if (!getToken()) {
+			return
+		}
+		fetchMe().then(() => {
+			goHome()
+		}).catch(() => {
+			// token 无效时 request 已清 token 并留在登录页，这里不用再提示
+		})
+	})
+
+	function onWechatLogin() {
+		if (loading.value) {
+			return
+		}
+		loading.value = true
+		login().then(() => {
+			// 登录流程第 6 步：拉 /api/mp/me 判断是否完成首次引导
+			return fetchMe()
+		}).then((me : any) => {
+			loading.value = false
+			// 第 3 课：me.onboardingDone === false 时跳首次引导页；本课先统一进今日页
+			goHome()
+		}).catch((err : any) => {
+			loading.value = false
+			// toasted=true 表示 request 层已经弹过「无网络」，这里别重复弹
+			if (!(err && err.toasted)) {
+				uni.showToast({
+					title: (err && err.message) ? err.message : '登录失败，请重试',
+					icon: 'none'
+				})
 			}
 		})
 	}
 </script>
 
 <style>
+	.page {
+		min-height: 100vh;
+		padding: 0 24px;
+		background-color: #f7f1e6;
+		display: flex;
+		flex-direction: column;
+	}
 
+	.hero {
+		margin-top: 120px;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.brand {
+		font-size: 30px;
+		font-weight: 600;
+		color: #3d342c;
+	}
+
+	.slogan {
+		margin-top: 8px;
+		font-size: 15px;
+		color: #8c7f70;
+	}
+
+	.notice {
+		margin-top: 40px;
+		padding: 16px;
+		border-radius: 12px;
+		background-color: #ffffff;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.notice-title {
+		font-size: 15px;
+		font-weight: 500;
+		color: #3d342c;
+	}
+
+	.notice-text {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 20px;
+		color: #8c7f70;
+	}
+
+	.login-btn {
+		margin-top: 32px;
+		height: 48px;
+		line-height: 48px;
+		border-radius: 24px;
+		background-color: #3d342c;
+		color: #ffffff;
+		font-size: 16px;
+	}
 </style>

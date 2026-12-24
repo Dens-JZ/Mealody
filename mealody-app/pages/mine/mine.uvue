@@ -6,6 +6,12 @@
 </template>
 
 <script setup>
+	import { ensureLogin } from '@/common/auth.uts'
+
+	onShow(() => {
+		ensureLogin()
+	})
+
 	function to() {
 		uni.navigateTo({
 			url: '/pages/recipe/recipe'

@@ -1,0 +1,73 @@
+import { API_BASE, TOKEN_KEY, LOGIN_PAGE } from './config.uts'
+
+// 多个请求同时 401 时，只跳一次登录页
+let redirecting = false
+
+/**
+ * 统一请求封装
+ * path     接口路径，如 '/api/mp/me'
+ * method   'GET' / 'POST' / 'PUT' / 'DELETE'
+ * data     请求体，GET 传 null
+ * needAuth 是否需要带 token，默认 true；登录接口传 false
+ * 成功 resolve 后端的 data；失败 reject { code, message, toasted }
+ * toasted=true 表示封装层已经弹过提示，页面不要再弹一次
+ */
+export function request(path, method, data, needAuth = true) {
+	return new Promise<any>((resolve, reject) => {
+		const url = API_BASE + path
+		const token = needAuth ? uni.getStorageSync(TOKEN_KEY) : ''
+		// 需要登录且本机有 token 才加 Authorization，没 token 不发空 Bearer
+		const header = token
+			? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+			: { 'Content-Type': 'application/json' }
+
+		uni.request({
+			url: url,
+			method: method,
+			header: header,
+			data: data,
+			success: (res) => {
+				const body: any = res.data || {}
+				// 出口 2：HTTP 401 或业务码 40101 → 清 token 回登录页
+				if (res.statusCode === 401 || body.code === 40101) {
+					handleUnauthorized()
+					reject({ code: 40101, message: '未登录或会话失效', toasted: true })
+					return
+				}
+				// 出口 1：业务成功，只把 data 交给页面
+				if (body.code === 0) {
+					resolve(body.data)
+					return
+				}
+				// 其它业务错误：message 交给页面决定怎么提示
+				reject({
+					code: body.code || res.statusCode,
+					message: body.message || '请求失败',
+					toasted: false
+				})
+			},
+			fail: (err) => {
+				// 出口 3：断网或后端没启动，明确提示，绝不假装成功
+				console.error('请求失败：', url, err)
+				uni.showToast({ title: '当前无网络，请重试', icon: 'none' })
+				reject({ code: -1, message: '当前无网络，请重试', toasted: true })
+			}
+		})
+	})
+}
+
+// 401 统一处理：清 token + 回登录页；redirecting 防并发重复 reLaunch
+function handleUnauthorized() {
+	uni.removeStorageSync(TOKEN_KEY)
+	if (redirecting) {
+		return
+	}
+	redirecting = true
+	uni.reLaunch({
+		url: LOGIN_PAGE,
+		fail: (err) => console.error('reLaunch 失败：', err),
+		complete: () => {
+			redirecting = false
+		}
+	})
+}

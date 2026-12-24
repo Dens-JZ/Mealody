@@ -6,3 +6,9 @@ spring:
     name: mealody-service
   profiles:
     active: @profileActive@
+
+# 微信小程序登录配置：真值只放环境变量（03 §四）；mock-enabled 仅开发期模拟登录开关，默认关闭（09 §5.1）
+wechat:
+  appid: ${WECHAT_APPID:}
+  appsecret: ${WECHAT_APPSECRET:}
+  mock-enabled: ${WECHAT_MOCK_ENABLED:false}

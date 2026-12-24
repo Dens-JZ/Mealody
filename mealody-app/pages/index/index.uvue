@@ -5,6 +5,23 @@
 </template>
 
 <script setup>
+	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+
+	// tab 页可能从任意入口进入，每次显示都先确认登录态
+	onShow(() => {
+		if (!ensureLogin()) {
+			return
+		}
+		// 验证 token 仍有效，同时证明业务请求自动带上了 Bearer token
+		fetchMe().catch((err: any) => {
+			if (!(err && err.toasted)) {
+				uni.showToast({
+					title: (err && err.message) ? err.message : '加载失败，请重试',
+					icon: 'none'
+				})
+			}
+		})
+	})
 </script>
 
 <style>
