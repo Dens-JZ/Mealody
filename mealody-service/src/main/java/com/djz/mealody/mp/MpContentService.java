@@ -166,6 +166,9 @@ public class MpContentService {
         LambdaQueryWrapper<Recipe> wrapper = new LambdaQueryWrapper<Recipe>()
                 .isNull(Recipe::getDeletedAt)
                 .eq(Recipe::getStatus, "published")
+                // AC-04：字典停用的菜系 / 类型，其菜谱不出现在小程序列表
+                .inSql(Recipe::getCuisineCode, "SELECT code FROM dict_item WHERE type = 'cuisine' AND enabled = 1")
+                .inSql(Recipe::getDishType, "SELECT code FROM dict_item WHERE type = 'dish_category' AND enabled = 1")
                 .eq(notBlank(cuisine), Recipe::getCuisineCode, cuisine)
                 .eq(notBlank(dishType), Recipe::getDishType, dishType);
         if (notBlank(taste)) {
