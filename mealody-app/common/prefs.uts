@@ -1,0 +1,53 @@
+import { request } from './request.uts'
+
+// 与文档默认值一致：3 人 4 道、口味/忌口/菜系为空（菜系空 = 全部菜系）
+export function defaultPrefs() : any {
+	return {
+		peopleCount: 3,
+		dishCount: 4,
+		dishCountCustom: false,
+		tasteCodes: [] as string[],
+		avoidCodes: [] as string[],
+		cuisineCodes: [] as string[],
+		updatedAt: null as string | null
+	}
+}
+
+// /api/mp/me 的返回 → 完整设置；新用户 prefs 为 null 时走默认值
+export function normalizePrefs(me : any) : any {
+	const base = defaultPrefs()
+	if (me == null || me.prefs == null) {
+		return base
+	}
+	const p = me.prefs
+	return {
+		peopleCount: p.peopleCount ?? base.peopleCount,
+		dishCount: p.dishCount ?? base.dishCount,
+		dishCountCustom: p.dishCountCustom ?? false,
+		tasteCodes: p.tasteCodes ?? ([] as string[]),
+		avoidCodes: p.avoidCodes ?? ([] as string[]),
+		cuisineCodes: p.cuisineCodes ?? ([] as string[]),
+		updatedAt: p.updatedAt ?? null
+	}
+}
+
+// 人数 → 菜数：未手改过时 = 人数 + 1，夹在 2~8
+export function calcDishCount(peopleCount : number) : number {
+	let n = peopleCount + 1
+	if (n < 2) n = 2
+	if (n > 8) n = 8
+	return n
+}
+
+// 保存设置：整份覆盖
+export function savePrefs(prefs : any) : Promise<any> {
+	return request('/api/mp/me/prefs', 'PUT', {
+		peopleCount: prefs.peopleCount,
+		dishCount: prefs.dishCount,
+		dishCountCustom: prefs.dishCountCustom,
+		tasteCodes: prefs.tasteCodes,
+		avoidCodes: prefs.avoidCodes,
+		cuisineCodes: prefs.cuisineCodes,
+		updatedAt: prefs.updatedAt
+	}, true)
+}

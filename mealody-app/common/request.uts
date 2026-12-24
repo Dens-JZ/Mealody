@@ -40,10 +40,11 @@ export function request(path, method, data, needAuth = true) {
 					resolve(body.data)
 					return
 				}
-				// 其它业务错误：message 交给页面决定怎么提示
+				// 其它业务错误：message 和 data 交给页面决定怎么处理（409 冲突的服务器副本在 data 里）
 				reject({
 					code: body.code || res.statusCode,
 					message: body.message || '请求失败',
+					data: body.data,
 					toasted: false
 				})
 			},

@@ -1,0 +1,35 @@
+import { request } from './request.uts'
+
+let bootstrapCache : any = null
+let cachedVersion : number = -1
+
+// 登陆后拉取数据：有缓存直接返回（首屏快）；没有则向服务器拉一次
+export function fetchBootstrap() : Promise<any> {
+	if (bootstrapCache !== null) {
+		return Promise.resolve(bootstrapCache)
+	}
+	return refreshBootstrap().then((_changed : boolean) => {
+		return bootstrapCache
+	})
+}
+
+// 强制向服务器要最新 bootstrap；返回 contentVersion 是否发生变化
+// 03 §5.6：版本相同不重拉全量，版本升高则页面重拉内容
+export function refreshBootstrap() : Promise<boolean> {
+	return request('/api/mp/bootstrap', 'GET', null, true).then((data : any) => {
+		const v = (data == null || data.contentVersion == null) ? -1 : data.contentVersion
+		const changed = cachedVersion !== -1 && v !== cachedVersion
+		bootstrapCache = data
+		cachedVersion = v
+		return changed
+	})
+}
+
+// 取某类字典选项：[{ code, name }]。type 取 cuisine / dish_category / taste / avoid
+export function getDict(type : string) : any[] {
+	if (bootstrapCache === null || bootstrapCache.dicts == null) {
+		return []
+	}
+	const list = bootstrapCache.dicts[type]
+	return list == null ? [] : list
+}

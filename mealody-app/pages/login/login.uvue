@@ -34,8 +34,8 @@
 		if (!getToken()) {
 			return
 		}
-		fetchMe().then(() => {
-			goHome()
+		fetchMe().then((me: any) => {
+			routeAfterMe(me)
 		}).catch(() => {
 			// token 无效时 request 已清 token 并留在登录页，这里不用再提示
 		})
@@ -51,8 +51,7 @@
 			return fetchMe()
 		}).then((me : any) => {
 			loading.value = false
-			// 第 3 课：me.onboardingDone === false 时跳首次引导页；本课先统一进今日页
-			goHome()
+			routeAfterMe(me)
 		}).catch((err : any) => {
 			loading.value = false
 			// toasted=true 表示 request 层已经弹过「无网络」，这里别重复弹
@@ -64,6 +63,21 @@
 			}
 		})
 	}
+	
+	// 登录后按 /api/mp/me 分流：没完成首次引导 → 引导页；否则进今日页
+		function routeAfterMe(me : any) {
+			if (me != null && me.onboardingDone === false) {
+				uni.navigateTo({
+					url: '/pages/settings/settings?from=onboarding',
+					fail: (err) => {
+						console.error('打开首次引导失败：', err)
+						goHome()
+					}
+				})
+				return
+			}
+			goHome()
+		}
 </script>
 
 <style>

@@ -1,16 +1,251 @@
 <template>
-	<view>
-		<text class="page-title">这里是推荐设置</text>
+	<view class="page">
+		<view class="top">
+			<text class="title">{{ isOnboarding ? '先告诉我你的口味' : '推荐设置' }}</text>
+			<text class="sub">人数、菜数、口味、忌口、菜系，保存后立即生效</text>
+		</view>
+
+		<!-- 人数 / 菜数 -->
+		<view class="card">
+			<text class="card-title">做一桌</text>
+			<view class="row">
+				<text class="row-label">用餐人数</text>
+				<view class="stepper">
+					<button class="step-btn" @click="changePeople(-1)">−</button>
+					<text class="step-num">{{ prefs.peopleCount }}</text>
+					<button class="step-btn" @click="changePeople(1)">＋</button>
+				</view>
+			</view>
+			<view class="row">
+				<text class="row-label">每桌菜数</text>
+				<view class="stepper">
+					<button class="step-btn" @click="changeDish(-1)">−</button>
+					<text class="step-num">{{ prefs.dishCount }}</text>
+					<button class="step-btn" @click="changeDish(1)">＋</button>
+				</view>
+			</view>
+			<text class="hint">{{ prefs.dishCountCustom ? '已手动指定菜数，改人数不再自动跟随' : '菜数跟随人数（人数 + 1，2~8 道）' }}</text>
+		</view>
+
+		<!-- 口味（选项来自 bootstrap.dicts，不写死） -->
+		<view class="card">
+			<text class="card-title">口味（多选）</text>
+			<view class="chips">
+				<view v-for="item in tasteOptions" :key="item.code" class="chip" :class="{ 'chip-on': prefs.tasteCodes.includes(item.code) }" @click="toggleTaste(item.code)">
+					<text class="chip-text">{{ item.name }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 忌口 -->
+		<view class="card">
+			<text class="card-title">忌口（多选）</text>
+			<view class="chips">
+				<view v-for="item in avoidOptions" :key="item.code" class="chip" :class="{ 'chip-on': prefs.avoidCodes.includes(item.code) }" @click="toggleAvoid(item.code)">
+					<text class="chip-text">{{ item.name }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 菜系 -->
+		<view class="card">
+			<text class="card-title">菜系（多选，不选 = 全部菜系）</text>
+			<view class="chips">
+				<view v-for="item in cuisineOptions" :key="item.code" class="chip" :class="{ 'chip-on': prefs.cuisineCodes.includes(item.code) }" @click="toggleCuisine(item.code)">
+					<text class="chip-text">{{ item.name }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="actions">
+			<button v-if="isOnboarding" class="btn-ghost" :disabled="saving" @click="onSkip">跳过，先用默认设置</button>
+			<button class="btn-primary" :loading="saving" :disabled="saving" @click="onSave">{{ isOnboarding ? '按这个来' : '保存设置' }}</button>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
+	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+	import { fetchBootstrap, getDict } from '@/common/content.uts'
+	import { defaultPrefs, normalizePrefs, calcDishCount, savePrefs } from '@/common/prefs.uts'
+
+	const isOnboarding = ref(false)
+	const saving = ref(false)
+
+	const cuisineOptions = ref<any[]>([])
+	const tasteOptions = ref<any[]>([])
+	const avoidOptions = ref<any[]>([])
+	const prefs = ref<any>(defaultPrefs())
+
+	// 忌口「辣」与这些口味冲突（F2.3）
+	const SPICY_TASTES : string[] = ['xiangla', 'suanla']
+
+	function clampPeople(n : number) : number {
+		if (n < 1) return 1
+		if (n > 10) return 10
+		return n
+	}
+
+	function clampDish(n : number) : number {
+		if (n < 2) return 2
+		if (n > 8) return 8
+		return n
+	}
+
+	// 人数变化：未手改过菜数时自动 = 人数 + 1
+	function changePeople(delta : number) {
+		const next = clampPeople(prefs.value.peopleCount + delta)
+		if (next === prefs.value.peopleCount) return
+		prefs.value.peopleCount = next
+		if (!prefs.value.dishCountCustom) {
+			prefs.value.dishCount = calcDishCount(next)
+		}
+	}
+
+	// 手改菜数：打上 dishCountCustom，以后改人数不再跟随
+	function changeDish(delta : number) {
+		const next = clampDish(prefs.value.dishCount + delta)
+		if (next === prefs.value.dishCount) return
+		prefs.value.dishCount = next
+		prefs.value.dishCountCustom = true
+	}
+
+	function toggleIn(list : string[], code : string) {
+		const i = list.indexOf(code)
+		if (i >= 0) {
+			list.splice(i, 1)
+		} else {
+			list.push(code)
+		}
+	}
+
+	function toggleCuisine(code : string) {
+		toggleIn(prefs.value.cuisineCodes, code)
+	}
+
+	function toggleTaste(code : string) {
+		if (prefs.value.avoidCodes.includes('la') && SPICY_TASTES.includes(code) && !prefs.value.tasteCodes.includes(code)) {
+			uni.showToast({ title: '忌口含「辣」，不能选辛辣口味', icon: 'none' })
+			return
+		}
+		toggleIn(prefs.value.tasteCodes, code)
+	}
+
+	function toggleAvoid(code : string) {
+		toggleIn(prefs.value.avoidCodes, code)
+		// 选忌口「辣」→ 取消香辣/酸辣等冲突口味，并说明原因（F2.3）
+		if (code === 'la' && prefs.value.avoidCodes.includes('la')) {
+			const removed : string[] = []
+			for (const t of SPICY_TASTES) {
+				const i = prefs.value.tasteCodes.indexOf(t)
+				if (i >= 0) {
+					prefs.value.tasteCodes.splice(i, 1)
+					removed.push(t)
+				}
+			}
+			if (removed.length > 0) {
+				uni.showToast({ title: '已取消与忌口冲突的口味：香辣 / 酸辣', icon: 'none' })
+			}
+		}
+	}
+
+	function load() {
+		if (!ensureLogin()) return
+		fetchBootstrap().then(() => {
+			cuisineOptions.value = getDict('cuisine')
+			tasteOptions.value = getDict('taste')
+			avoidOptions.value = getDict('avoid')
+		}).catch((err : any) => {
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '选项加载失败', icon: 'none' })
+			}
+		})
+		fetchMe().then((me : any) => {
+			prefs.value = normalizePrefs(me)
+		}).catch((err : any) => {
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '设置加载失败', icon: 'none' })
+			}
+		})
+	}
+
+	onLoad((query : any) => {
+		isOnboarding.value = query != null && query.from === 'onboarding'
+		load()
+	})
+
+	function finish() {
+		if (isOnboarding.value) {
+			// 引导完成 → 进今日页
+			uni.switchTab({ url: '/pages/index/index' })
+		} else {
+			uni.navigateBack()
+		}
+	}
+
+	function doSave(payload : any) {
+		saving.value = true
+		savePrefs(payload).then((data : any) => {
+			saving.value = false
+			if (data != null && data.updatedAt != null) {
+				prefs.value.updatedAt = data.updatedAt
+			}
+			uni.showToast({ title: '已保存', icon: 'success' })
+			finish()
+		}).catch((err : any) => {
+			saving.value = false
+			// 409 冲突（09 §6.2）：不做合并弹窗，直接用服务器副本替换本地
+			if (err && err.code === 40901 && err.data != null) {
+				prefs.value = normalizePrefs({ prefs: err.data })
+				uni.showToast({ title: '设置已在别处更新，已载入服务器版本', icon: 'none' })
+				return
+			}
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '保存失败，请重试', icon: 'none' })
+			}
+		})
+	}
+
+	function onSave() {
+		if (saving.value) return
+		doSave({
+			peopleCount: prefs.value.peopleCount,
+			dishCount: prefs.value.dishCount,
+			dishCountCustom: prefs.value.dishCountCustom,
+			tasteCodes: prefs.value.tasteCodes,
+			avoidCodes: prefs.value.avoidCodes,
+			cuisineCodes: prefs.value.cuisineCodes,
+			updatedAt: prefs.value.updatedAt
+		})
+	}
+
+	// 跳过 = 按默认值保存（3 人 4 道、全空 = 全部菜系），并标为完成引导
+	function onSkip() {
+		if (saving.value) return
+		doSave(defaultPrefs())
+	}
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 20px 16px 40px; background-color: #f7f1e6; }
+	.top { margin-bottom: 14px; }
+	.title { display: block; font-size: 22px; font-weight: 600; color: #3d342c; }
+	.sub { display: block; margin-top: 6px; font-size: 13px; color: #8c7f70; }
+	.card { background-color: #fffdf8; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+	.card-title { display: block; font-size: 14px; font-weight: 500; color: #3d342c; margin-bottom: 10px; }
+	.row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 6px 0; }
+	.row-label { font-size: 14px; color: #3d342c; }
+	.stepper { display: flex; flex-direction: row; align-items: center; }
+	.step-btn { width: 32px; height: 32px; line-height: 32px; border-radius: 16px; background-color: #f7f1e6; color: #3d342c; font-size: 16px; padding: 0; }
+	.step-num { width: 40px; text-align: center; font-size: 16px; color: #3d342c; }
+	.hint { display: block; margin-top: 4px; font-size: 12px; color: #8c7f70; }
+	.chips { display: flex; flex-direction: row; flex-wrap: wrap; }
+	.chip { padding: 6px 14px; margin: 0 8px 8px 0; border-radius: 16px; border: 1px solid #e5dcc9; background-color: #ffffff; }
+	.chip-on { background-color: #c96f4a; border-color: #c96f4a; }
+	.chip-text { font-size: 13px; color: #3d342c; }
+	.chip-on .chip-text { color: #ffffff; }
+	.actions { margin-top: 8px; }
+	.btn-primary { height: 46px; line-height: 46px; border-radius: 23px; background-color: #3d342c; color: #ffffff; font-size: 16px; }
+	.btn-ghost { height: 44px; line-height: 44px; border-radius: 22px; background-color: transparent; color: #8c7f70; font-size: 14px; margin-bottom: 10px; }
 </style>

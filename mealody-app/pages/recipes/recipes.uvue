@@ -1,21 +1,270 @@
 <template>
-	<view>
-		<text class="page-title">这里是食谱库</text>
+	<view class="page">
+		<!-- 搜索 + 配一桌 -->
+		<view class="top-row">
+			<input
+				class="search-input"
+				type="text"
+				placeholder="搜菜名 / 食材 / 口味"
+				confirm-type="search"
+				:value="keyword"
+				@input="onKeywordInput"
+				@confirm="onSearch"
+			/>
+			<view class="plan-btn" @click="onPlanTable">
+				<text class="plan-text">配一桌</text>
+			</view>
+		</view>
+
+		<!-- 筛选 chips：菜系 / 类型 / 口味，可组合；再点一次取消选中 -->
+		<view class="filter-block">
+			<view class="filter-row">
+				<text class="filter-label">菜系</text>
+				<view class="chips">
+					<view
+						v-for="item in cuisineOptions"
+						:key="item.code"
+						class="chip"
+						:class="{ 'chip-on': selected.cuisine === item.code }"
+						@click="toggleFilter('cuisine', item.code)"
+					>
+						<text class="chip-text">{{ item.name }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="filter-row">
+				<text class="filter-label">类型</text>
+				<view class="chips">
+					<view
+						v-for="item in dishTypeOptions"
+						:key="item.code"
+						class="chip"
+						:class="{ 'chip-on': selected.dishType === item.code }"
+						@click="toggleFilter('dishType', item.code)"
+					>
+						<text class="chip-text">{{ item.name }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="filter-row">
+				<text class="filter-label">口味</text>
+				<view class="chips">
+					<view
+						v-for="item in tasteOptions"
+						:key="item.code"
+						class="chip"
+						:class="{ 'chip-on': selected.taste === item.code }"
+						@click="toggleFilter('taste', item.code)"
+					>
+						<text class="chip-text">{{ item.name }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 状态区 -->
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="loadRecipes">重试</button>
+		</view>
+		<view v-else-if="list.length === 0" class="state">
+			<text class="state-text">没有符合条件的菜谱</text>
+			<button class="btn-ghost" @click="clearFilters">清空筛选</button>
+		</view>
+
+		<!-- 菜谱卡片：封面、菜名、菜系、耗时 -->
+		<view v-else class="list">
+			<view v-for="item in list" :key="item.id" class="card" @click="openDetail(item)">
+				<view class="cover">
+					<image
+						v-if="item.coverImageUrl && !item.coverFailed"
+						class="cover-img"
+						:src="item.coverImageUrl"
+						mode="aspectFill"
+						@error="onCoverError(item)"
+					/>
+					<text v-if="!item.coverImageUrl || item.coverFailed" class="cover-emoji">{{ item.emoji || '🍲' }}</text>
+				</view>
+				<view class="card-body">
+					<view class="card-head">
+						<text class="card-name">{{ item.name }}</text>
+						<text class="badge">{{ dictName('cuisine', item.cuisineCode) }}</text>
+					</view>
+					<text class="card-meta">{{ minutesText(item.minutes) }} · {{ dictName('dish_category', item.dishType) }}</text>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
 	import { ensureLogin } from '@/common/auth.uts'
+	import { fetchBootstrap, refreshBootstrap, getDict } from '@/common/content.uts'
+	import { fetchRecipes } from '@/common/recipes.uts'
+
+	let firstShow = true
+
+	const keyword = ref('')
+	const selected = ref<any>({ cuisine: '', dishType: '', taste: '' })
+	const cuisineOptions = ref<any[]>([])
+	const dishTypeOptions = ref<any[]>([])
+	const tasteOptions = ref<any[]>([])
+
+	const list = ref<any[]>([])
+	const loading = ref(false)
+	const errorMsg = ref('')
+
+	// 筛选 chips 选项全部来自 bootstrap 字典（停用的字典项服务端已过滤）
+	function applyOptions() {
+		cuisineOptions.value = getDict('cuisine')
+		dishTypeOptions.value = getDict('dish_category')
+		tasteOptions.value = getDict('taste')
+	}
+
+	// 字典 code → 展示名（选项来自 bootstrap，不写死）
+	function dictName(type : string, code : string) : string {
+		const dict = getDict(type)
+		for (const it of dict) {
+			if (it.code === code) {
+				return it.name
+			}
+		}
+		return code
+	}
+
+	function minutesText(m : any) : string {
+		if (m == null) {
+			return '耗时未知'
+		}
+		return '约 ' + m + ' 分钟'
+	}
+
+	function onKeywordInput(e : any) {
+		keyword.value = e.detail.value
+	}
+
+	function onSearch() {
+		loadRecipes()
+	}
+
+	function toggleFilter(dim : string, code : string) {
+		if (selected.value[dim] === code) {
+			selected.value[dim] = ''
+		} else {
+			selected.value[dim] = code
+		}
+		loadRecipes()
+	}
+
+	function clearFilters() {
+		selected.value = { cuisine: '', dishType: '', taste: '' }
+		keyword.value = ''
+		loadRecipes()
+	}
+
+	function loadRecipes() {
+		loading.value = true
+		errorMsg.value = ''
+		fetchRecipes({
+			cuisine: selected.value.cuisine,
+			dishType: selected.value.dishType,
+			taste: selected.value.taste,
+			q: keyword.value
+		}).then((data : any[]) => {
+			loading.value = false
+			list.value = data
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function onCoverError(item : any) {
+		item.coverFailed = true
+	}
+
+	function openDetail(item : any) {
+		uni.navigateTo({
+			url: '/pages/recipe/recipe?id=' + item.id,
+			fail: (err) => console.error('打开详情失败：', err)
+		})
+	}
+
+	function onPlanTable() {
+		// 第 6 课实现多选配一桌，这里先占位
+		uni.showToast({ title: '「配一桌」将在第 6 课实现', icon: 'none' })
+	}
+
+	onLoad(() => {
+		if (!ensureLogin()) {
+			return
+		}
+		// 筛选 chips 的选项全部来自 bootstrap 字典
+		fetchBootstrap().then(() => {
+			applyOptions()
+		}).catch((err : any) => {
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '选项加载失败', icon: 'none' })
+			}
+		}).then(() => {
+			loadRecipes()
+		})
+	})
 
 	onShow(() => {
-		ensureLogin()
+		// 从详情返回：保留筛选条件和列表（页面还在栈里），只确保登录态，不重拉
+		if (!ensureLogin()) {
+			return
+		}
+		if (firstShow) {
+			firstShow = false
+			return
+		}
+		// 切回本 tab：向服务器确认内容版本；后台改过字典或上下架菜（版本变化）才刷新选项和列表
+		refreshBootstrap().then((changed : boolean) => {
+			if (changed) {
+				applyOptions()
+				loadRecipes()
+			}
+		}).catch((e : any) => {
+			// 刷新失败不打扰当前页面，保留已有列表
+		})
 	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 12px 16px 32px; background-color: #f7f1e6; }
+
+	.top-row { display: flex; flex-direction: row; align-items: center; }
+	.search-input { flex: 1; height: 40px; padding: 0 14px; border-radius: 20px; background-color: #fffdf8; border: 1px solid #e5dcc9; font-size: 14px; color: #3d342c; }
+	.plan-btn { margin-left: 10px; padding: 9px 14px; border-radius: 20px; background-color: #3d342c; }
+	.plan-text { font-size: 13px; color: #ffffff; }
+
+	.filter-block { margin-top: 10px; }
+	.filter-row { display: flex; flex-direction: row; align-items: flex-start; margin-top: 6px; }
+	.filter-label { width: 34px; padding-top: 6px; font-size: 12px; color: #8c7f70; }
+	.chips { flex: 1; display: flex; flex-direction: row; flex-wrap: wrap; }
+	.chip { padding: 4px 12px; margin: 0 8px 6px 0; border-radius: 15px; border: 1px solid #e5dcc9; background-color: #fffdf8; }
+	.chip-on { background-color: #c96f4a; border-color: #c96f4a; }
+	.chip-text { font-size: 12px; color: #3d342c; }
+	.chip-on .chip-text { color: #ffffff; }
+
+	.state { margin-top: 80px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.list { margin-top: 8px; }
+	.card { display: flex; flex-direction: row; align-items: center; margin-top: 10px; padding: 10px; border-radius: 12px; background-color: #fffdf8; }
+	.cover { width: 78px; height: 78px; border-radius: 10px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	.cover-img { width: 78px; height: 78px; }
+	.cover-emoji { font-size: 34px; }
+	.card-body { flex: 1; margin-left: 12px; }
+	.card-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+	.card-name { font-size: 16px; font-weight: 600; color: #3d342c; }
+	.badge { padding: 2px 8px; border-radius: 10px; background-color: #f3e6dd; font-size: 11px; color: #c96f4a; }
+	.card-meta { display: block; margin-top: 6px; font-size: 12px; color: #8c7f70; }
 </style>

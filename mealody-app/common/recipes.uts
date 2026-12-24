@@ -1,0 +1,23 @@
+import { request } from './request.uts'
+
+// 食谱库列表：GET /api/mp/recipes?cuisine=&dishType=&taste=&q=（09 §6.1）
+// 只返回已上架且未软删的菜谱；一次返回当前筛选下的全部，不分页
+export function fetchRecipes(params : any) : Promise<any[]> {
+	let path = '/api/mp/recipes'
+	const parts : string[] = []
+	if (params != null) {
+		if (params.cuisine) parts.push('cuisine=' + encodeURIComponent('' + params.cuisine))
+		if (params.dishType) parts.push('dishType=' + encodeURIComponent('' + params.dishType))
+		if (params.taste) parts.push('taste=' + encodeURIComponent('' + params.taste))
+		if (params.q) parts.push('q=' + encodeURIComponent('' + params.q))
+	}
+	if (parts.length > 0) {
+		path = path + '?' + parts.join('&')
+	}
+	return request(path, 'GET', null, true)
+}
+
+// 菜谱详情：GET /api/mp/recipes/{id}
+export function fetchRecipeDetail(id : number) : Promise<any> {
+	return request('/api/mp/recipes/' + id, 'GET', null, true)
+}

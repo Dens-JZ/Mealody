@@ -1,7 +1,10 @@
 <template>
-	<view>
+	<view class="page">
 		<text class="page-title">这里是「我的」页</text>
-		<button @click="to">跳转</button>
+		<view class="menu-item" @click="toSettings">
+			<text class="menu-text">推荐设置</text>
+			<text class="menu-arrow">›</text>
+		</view>
 	</view>
 </template>
 
@@ -12,17 +15,15 @@
 		ensureLogin()
 	})
 
-	function to() {
-		uni.navigateTo({
-			url: '/pages/recipe/recipe'
-		})
+	function toSettings() {
+		uni.navigateTo({ url: '/pages/settings/settings' })
 	}
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { padding: 24px 16px; }
+	.page-title { display: block; font-size: 16px; color: #3d342c; margin-bottom: 16px; }
+	.menu-item { display: flex; flex-direction: row; justify-content: space-between; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 16px; }
+	.menu-text { font-size: 15px; color: #3d342c; }
+	.menu-arrow { font-size: 18px; color: #9a8f82; }
 </style>

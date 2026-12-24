@@ -1,16 +1,243 @@
 <template>
-	<view>
-		<text>这里是食谱库</text>
+	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="load">重试</button>
+		</view>
+
+		<view v-else-if="recipe != null" class="content">
+			<!-- 1. 封面（D18：详情顶栏就是封面图，不做视频、不做外链、不做收藏） -->
+			<view class="cover">
+				<image
+					v-if="recipe.coverImageUrl && !coverFailed"
+					class="cover-img"
+					:src="recipe.coverImageUrl"
+					mode="aspectFill"
+					@error="onCoverError"
+				/>
+				<text v-if="!recipe.coverImageUrl || coverFailed" class="cover-emoji">{{ recipe.emoji || '🍲' }}</text>
+			</view>
+
+			<view class="body">
+				<!-- 2. 菜名 + 菜系徽标 -->
+				<view class="head">
+					<text class="name">{{ recipe.name }}</text>
+					<text class="badge">{{ cuisineName }}</text>
+				</view>
+
+				<!-- 3. 简介、耗时、难度、荤素类型 -->
+				<text v-if="recipe.intro" class="intro">{{ recipe.intro }}</text>
+				<view class="meta">
+					<text v-if="recipe.minutes != null" class="meta-item">耗时 {{ recipe.minutes }} 分钟</text>
+					<text v-if="recipe.difficulty" class="meta-item">{{ recipe.difficulty }}</text>
+					<text v-if="dishTypeName !== ''" class="meta-item">{{ dishTypeName }}</text>
+				</view>
+
+				<!-- 4. 食材清单（名称 + 用量，按分组展示） -->
+				<view v-if="ingredientGroups.length > 0" class="section">
+					<text class="section-title">食材清单</text>
+					<view v-for="g in ingredientGroups" :key="g.name" class="ing-group">
+						<text class="ing-group-name">{{ g.name }}</text>
+						<view v-for="(ing, i) in g.items" :key="i" class="ing-row">
+							<text class="ing-name">{{ ing.name }}</text>
+							<text class="ing-amount">{{ ing.amount }}</text>
+						</view>
+					</view>
+				</view>
+
+				<!-- 5. 编号步骤：**加粗** 渲染为粗体 -->
+				<view v-if="parsedSteps.length > 0" class="section">
+					<text class="section-title">做法步骤</text>
+					<view v-for="(st, i) in parsedSteps" :key="i" class="step-row">
+						<text class="step-no">{{ i + 1 }}</text>
+						<text class="step-text"><text v-for="(seg, si) in st" :key="si" :class="seg.bold ? 'seg-bold' : 'seg-normal'">{{ seg.text }}</text></text>
+					</view>
+				</view>
+
+				<!-- 6. 小贴士 -->
+				<view v-if="recipe.tips" class="section">
+					<text class="section-title">小贴士</text>
+					<text class="tips-text">{{ recipe.tips }}</text>
+				</view>
+
+				<!-- 7. 配菜建议 pairing（P0；空则不显示该块，G2） -->
+				<view v-if="recipe.pairing" class="section">
+					<text class="section-title">配菜建议</text>
+					<text class="tips-text">{{ recipe.pairing }}</text>
+				</view>
+
+				<!-- 8. 加入今天这桌（今日桌接口在后续里程碑接入） -->
+				<button class="add-btn" @click="onAddToToday">加入今天这桌</button>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
 	import { ensureLogin } from '@/common/auth.uts'
+	import { fetchBootstrap, getDict } from '@/common/content.uts'
+	import { fetchRecipeDetail } from '@/common/recipes.uts'
 
-	onShow(() => {
-		ensureLogin()
+	const recipe = ref<any>(null)
+	const loading = ref(true)
+	const errorMsg = ref('')
+	const coverFailed = ref(false)
+
+	const cuisineName = ref('')
+	const dishTypeName = ref('')
+	const ingredientGroups = ref<any[]>([])
+	const parsedSteps = ref<any[]>([])
+
+	let recipeId = 0
+
+	function dictName(type : string, code : string) : string {
+		const dict = getDict(type)
+		for (const it of dict) {
+			if (it.code === code) {
+				return it.name
+			}
+		}
+		return code
+	}
+
+	// 名称映射到展示名（字典没拉到时退回 code）
+	function computeDictNames(data : any) {
+		cuisineName.value = dictName('cuisine', data.cuisineCode)
+		dishTypeName.value = dictName('dish_category', data.dishType)
+	}
+
+	// 最小 **加粗** 解析：按 ** 切分，成对之间的段为粗体；落单的 ** 按原文还原
+	function parseBold(text : string) : any[] {
+		const parts = text.split('**')
+		const segs : any[] = []
+		for (let i = 0; i < parts.length; i++) {
+			let t = parts[i]
+			let bold = false
+			if (i % 2 === 1) {
+				if (i < parts.length - 1) {
+					bold = true
+				} else {
+					t = '**' + t
+				}
+			}
+			if (t !== '') {
+				segs.push({ text: t, bold: bold })
+			}
+		}
+		return segs
+	}
+
+	// 食材按 肉蛋水产 / 蔬菜豆品 / 调料辅料 分组，其它归「其他」
+	function groupIngredients(items : any[]) : any[] {
+		const order : string[] = ['肉蛋水产', '蔬菜豆品', '调料辅料']
+		const groups : any[] = []
+		for (const gname of order) {
+			const arr : any[] = []
+			for (const ing of items) {
+				if (ing.group === gname) {
+					arr.push(ing)
+				}
+			}
+			if (arr.length > 0) {
+				groups.push({ name: gname, items: arr })
+			}
+		}
+		const others : any[] = []
+		for (const ing of items) {
+			if (!order.includes(ing.group)) {
+				others.push(ing)
+			}
+		}
+		if (others.length > 0) {
+			groups.push({ name: '其他', items: others })
+		}
+		return groups
+	}
+
+	function load() {
+		loading.value = true
+		errorMsg.value = ''
+		coverFailed.value = false
+		// 先确保字典（菜系/类型展示名）就绪，再拉详情；bootstrap 失败不阻塞详情
+		fetchBootstrap().catch((e : any) => null).then((_ : any) => {
+			return fetchRecipeDetail(recipeId)
+		}).then((data : any) => {
+			recipe.value = data
+			ingredientGroups.value = groupIngredients(data.ingredients == null ? [] : data.ingredients)
+			const steps : string[] = data.steps == null ? [] : data.steps
+			const ps : any[] = []
+			for (const s of steps) {
+				ps.push(parseBold(s))
+			}
+			parsedSteps.value = ps
+			computeDictNames(data)
+			loading.value = false
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function onCoverError() {
+		coverFailed.value = true
+	}
+
+	function onAddToToday() {
+		// 今日桌的增删改接口在后续里程碑接入，先占位不假装成功
+		uni.showToast({ title: '「加入今天这桌」将在今日桌功能接入后可用', icon: 'none' })
+	}
+
+	onLoad((query : any) => {
+		if (!ensureLogin()) {
+			return
+		}
+		recipeId = Number(query != null && query.id != null ? query.id : 0)
+		uni.setNavigationBarTitle({ title: '菜谱详情' })
+		load()
 	})
 </script>
 
 <style>
+	.page { min-height: 100vh; padding-bottom: 32px; background-color: #f7f1e6; }
+
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.cover { width: 100%; height: 220px; background-color: #efe6d6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	.cover-img { width: 100%; height: 220px; }
+	.cover-emoji { font-size: 72px; }
+
+	.body { padding: 16px; }
+
+	.head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+	.name { font-size: 22px; font-weight: 600; color: #3d342c; }
+	.badge { padding: 3px 10px; border-radius: 12px; background-color: #f3e6dd; font-size: 12px; color: #c96f4a; }
+
+	.intro { display: block; margin-top: 10px; font-size: 14px; line-height: 22px; color: #6b6054; }
+	.meta { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
+	.meta-item { margin: 0 8px 6px 0; padding: 4px 10px; border-radius: 12px; background-color: #fffdf8; font-size: 12px; color: #8c7f70; }
+
+	.section { margin-top: 20px; padding: 14px; border-radius: 12px; background-color: #fffdf8; }
+	.section-title { display: block; font-size: 15px; font-weight: 600; color: #3d342c; margin-bottom: 10px; }
+
+	.ing-group { margin-bottom: 8px; }
+	.ing-group-name { display: block; font-size: 12px; color: #8c7f70; margin-bottom: 4px; }
+	.ing-row { display: flex; flex-direction: row; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0e8da; }
+	.ing-name { font-size: 14px; color: #3d342c; }
+	.ing-amount { font-size: 14px; color: #8c7f70; }
+
+	.step-row { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 10px; }
+	.step-no { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 11px; background-color: #f7f1e6; font-size: 12px; color: #3d342c; margin-right: 8px; margin-top: 2px; }
+	.step-text { flex: 1; font-size: 14px; line-height: 22px; color: #3d342c; }
+	.seg-bold { font-weight: 700; }
+	.seg-normal { font-weight: 400; }
+
+	.tips-text { font-size: 14px; line-height: 22px; color: #6b6054; }
+
+	.add-btn { margin-top: 24px; height: 46px; line-height: 46px; border-radius: 23px; background-color: #3d342c; color: #ffffff; font-size: 16px; }
 </style>
