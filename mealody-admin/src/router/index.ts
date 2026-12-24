@@ -22,7 +22,11 @@ const router = createRouter({
         { name: 'recipe-edit', path: 'recipes/:id', component: () => import('@/views/RecipeEditView.vue'), meta: { title: '编辑菜谱', menu: 'recipes' } },
         { name: 'dicts', path: 'dicts', component: () => import('@/views/DictsView.vue'), meta: { title: '字典与标签' } },
         { name: 'posts', path: 'posts', component: () => import('@/views/PostsView.vue'), meta: { title: '帖子与轮播' } },
-        { name: 'notices', path: 'notices', component: () => import('@/views/NoticesView.vue'), meta: { title: '公告' } }
+        { name: 'post-new', path: 'posts/new', component: () => import('@/views/PostEditView.vue'), meta: { title: '新建帖子', menu: 'posts' } },
+        { name: 'post-edit', path: 'posts/:id', component: () => import('@/views/PostEditView.vue'), meta: { title: '编辑帖子', menu: 'posts' } },
+        { name: 'notices', path: 'notices', component: () => import('@/views/NoticesView.vue'), meta: { title: '公告' } },
+        { name: 'notice-new', path: 'notices/new', component: () => import('@/views/NoticeEditView.vue'), meta: { title: '新建公告', menu: 'notices' } },
+        { name: 'notice-edit', path: 'notices/:id', component: () => import('@/views/NoticeEditView.vue'), meta: { title: '编辑公告', menu: 'notices' } }
       ]
     }
   ]
