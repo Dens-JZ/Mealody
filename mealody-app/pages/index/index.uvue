@@ -1,33 +1,578 @@
 <template>
-	<view>
-		<text class="page-title">这里是今日页</text>
+	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="btn-ghost" @click="loadPage">重试</button>
+		</view>
+
+		<view v-else class="content">
+			<!-- 头部：日期、标题、X 人 · Y 道菜 + 调整 -->
+			<view class="head">
+				<view class="head-titles">
+					<text class="date-text">{{ dateText }}</text>
+					<text class="title">今天吃什么</text>
+				</view>
+				<view class="head-right">
+					<text class="prefs-line">{{ prefs.peopleCount }} 人 · {{ prefs.dishCount }} 道菜</text>
+					<text class="link" @click="toSettings">调整</text>
+				</view>
+			</view>
+
+			<!-- 第一层：今日推荐卡（有草稿时展开） -->
+			<view v-if="draft != null" class="rec-card">
+				<view class="rec-head">
+					<text class="rec-title">{{ adjusting != null ? '调整中 · 「' + adjusting.name + '」' : '今日推荐' }}</text>
+					<text v-if="busy" class="rec-busy">处理中…</text>
+				</view>
+				<view v-if="avoidWarning" class="warn-line">
+					<text class="warn-text">忌口太严格，已放宽忌口为你推荐（菜系限制不变）</text>
+				</view>
+				<view v-if="draftRecipes.length === 0" class="empty-line">
+					<text class="empty-text">暂时没有可推荐的菜，去食谱库看看吧</text>
+				</view>
+				<view v-for="(r, idx) in draftRecipes" :key="r.id" class="dish-row">
+					<text class="dish-name">{{ r.emoji ? r.emoji + ' ' : '' }}{{ r.name }}</text>
+					<text class="swap-btn" @click="swapAt(idx)">换</text>
+				</view>
+				<view class="rec-foot">
+					<text class="foot-link" @click="onAddOne">＋ 再加一道</text>
+					<text class="foot-link" @click="reshuffle">整桌重排</text>
+				</view>
+				<button class="primary-btn" :disabled="busy" @click="onChosen">选好了</button>
+			</view>
+
+			<!-- 推荐卡收缩态：今天已有选好的桌、且当前没有正在编辑的草稿 -->
+			<view v-else-if="todayConfirmed.length > 0" class="rec-collapsed">
+				<text class="collapsed-text">今日推荐 · 已选好</text>
+				<text class="plus-btn" @click="onPlus">＋</text>
+			</view>
+
+			<!-- 第二层：日期卡片（今天已确认在最上，历史按日期降序） -->
+			<view v-if="todayConfirmed.length > 0 || historyTables.length > 0" class="cards">
+				<view v-for="t in todayConfirmed" :key="t.id" class="table-card" @click="openTable(t)">
+					<view class="table-main">
+						<view class="table-head">
+							<text class="table-name">{{ t.name }}</text>
+							<text class="table-meta">今天 · {{ t.recipeIds.length }} 道菜</text>
+						</view>
+						<text class="table-dishes">{{ dishNames(t) }}</text>
+					</view>
+					<view class="table-ops">
+						<text class="op-btn" @click.stop="onAdjust(t)">调整</text>
+						<text class="op-btn danger" @click.stop="onCancel(t)">取消</text>
+					</view>
+				</view>
+				<view v-for="t in historyTables" :key="t.id" class="table-card history" @click="openTable(t)">
+					<view class="table-main">
+						<view class="table-head">
+							<text class="table-name">{{ t.name || '未命名' }}</text>
+							<text class="table-meta">{{ t.tableDate }} · {{ t.recipeIds.length }} 道菜</text>
+						</view>
+						<text class="table-dishes">{{ dishNames(t) }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 命名弹框：固定标签 + 自定义（≤10 字） -->
+		<view v-if="namingVisible" class="mask" @click.self="closeNaming">
+			<view class="dialog">
+				<text class="dialog-title">给这桌起个名字</text>
+				<view class="tags">
+					<view
+						v-for="tg in NAME_TAGS"
+						:key="tg"
+						class="tag"
+						:class="{ 'tag-on': nameInput === tg }"
+						@click="pickTag(tg)"
+					>
+						<text class="tag-text" :class="{ 'tag-text-on': nameInput === tg }">{{ tg }}</text>
+					</view>
+				</view>
+				<input
+					class="name-input"
+					type="text"
+					maxlength="10"
+					placeholder="也可自定义（最多 10 字）"
+					:value="nameInput"
+					@input="onNameInput"
+				/>
+				<text v-if="namingError !== ''" class="naming-error">{{ namingError }}</text>
+				<view class="dialog-actions">
+					<button class="btn-ghost small-btn" @click="closeNaming">取消</button>
+					<button class="primary-btn small-btn" :disabled="busy" @click="onNamingConfirm">确定</button>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
+	import { ref } from 'vue'
 	import { ensureLogin, fetchMe } from '@/common/auth.uts'
+	import { defaultPrefs, normalizePrefs } from '@/common/prefs.uts'
+	import { fetchTables, saveTable, deleteTable, recommend, swapRecipe } from '@/common/table.uts'
 
-	// tab 页可能从任意入口进入，每次显示都先确认登录态
-	onShow(() => {
+	// 09 §三：名称固定标签 + 自定义 ≤10 字
+	const NAME_TAGS : string[] = ['中餐', '晚餐', '早餐', '夜宵', '带饭', '家宴', '聚餐', '周末大餐']
+
+	const loading = ref(true)
+	const errorMsg = ref('')
+	const busy = ref(false)
+
+	const prefs = ref<any>(defaultPrefs())
+	const today = ref('')
+	const dateText = ref('')
+
+	// 正在编辑的草稿（今日推荐卡）
+	const draft = ref<any>(null)        // { id, updatedAt, name, sortIndex } | null
+	const draftRecipes = ref<any[]>([])
+	const recommendId = ref('')
+	const avoidWarning = ref(false)
+	// 调整中的已确认桌：记住原名原位置，再次选好了不再弹命名框（D17/R21）
+	const adjusting = ref<any>(null)    // { name, sortIndex } | null
+
+	const todayConfirmed = ref<any[]>([])
+	const historyTables = ref<any[]>([])
+
+	// 命名弹框
+	const namingVisible = ref(false)
+	const nameInput = ref('')
+	const namingError = ref('')
+
+	// 会话内：桌 id → 生成该桌时的 recommendId（调整回来后换菜仍可用同一候选池）
+	const recoMap : any = {}
+	let firstShow = true
+	let prefsSnap = ''
+
+	function todayStr() : string {
+		return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)
+	}
+
+	function fmtDateText(d : string) : string {
+		if (d.length < 10) return d
+		const mm = Number(d.slice(5, 7))
+		const dd = Number(d.slice(8, 10))
+		return mm + ' 月 ' + dd + ' 日'
+	}
+
+	function snapOf(p : any) : string {
+		return JSON.stringify([p.peopleCount, p.dishCount, p.dishCountCustom, p.tasteCodes, p.avoidCodes, p.cuisineCodes])
+	}
+
+	function showErr(err : any, fallback : string) {
+		if (!(err && err.toasted)) {
+			uni.showToast({ title: (err && err.message) ? err.message : fallback, icon: 'none' })
+		}
+	}
+
+	function dishNames(t : any) : string {
+		const rs : any[] = t == null || t.recipes == null ? [] : t.recipes
+		const names : string[] = []
+		for (const r of rs) {
+			names.push(r.name)
+		}
+		return names.join('、')
+	}
+
+	// ---------- 加载 ----------
+
+	function loadPage() {
 		if (!ensureLogin()) {
 			return
 		}
-		// 验证 token 仍有效，同时证明业务请求自动带上了 Bearer token
-		fetchMe().catch((err: any) => {
-			if (!(err && err.toasted)) {
-				uni.showToast({
-					title: (err && err.message) ? err.message : '加载失败，请重试',
-					icon: 'none'
+		loading.value = true
+		errorMsg.value = ''
+		today.value = todayStr()
+		dateText.value = fmtDateText(today.value)
+		fetchMe().then((me : any) => {
+			const p = normalizePrefs(me)
+			prefs.value = p
+			prefsSnap = snapOf(p)
+			return fetchTables()
+		}).then((tables : any[]) => {
+			applyTables(tables)
+			loading.value = false
+		}).catch((err : any) => {
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function applyTables(tables : any[]) {
+		const todayList = tables.filter((t : any) => t.tableDate === today.value)
+		const confirmed = todayList.filter((t : any) => t.status === 'confirmed')
+		confirmed.sort((a : any, b : any) => ((a.sortIndex == null ? 0 : a.sortIndex) - (b.sortIndex == null ? 0 : b.sortIndex)))
+		todayConfirmed.value = confirmed
+		historyTables.value = tables.filter((t : any) => t.tableDate !== today.value && t.status === 'confirmed')
+
+		let d : any = null
+		for (const t of todayList) {
+			if (t.status === 'draft') {
+				d = t
+				break
+			}
+		}
+		if (d != null) {
+			// 已有草稿：直接展示，不重算
+			draft.value = { id: d.id, updatedAt: d.updatedAt, name: d.name, sortIndex: d.sortIndex }
+			draftRecipes.value = d.recipes == null ? [] : d.recipes
+			avoidWarning.value = d.avoidWarning === true
+			recommendId.value = ''
+			// 草稿带名字 = 之前“调整”留下的：沿用原名原位置，不再弹命名框
+			if (d.name != null && d.name !== '') {
+				adjusting.value = { name: d.name, sortIndex: d.sortIndex == null ? 0 : d.sortIndex }
+			} else {
+				adjusting.value = null
+			}
+		} else {
+			draft.value = null
+			draftRecipes.value = []
+			avoidWarning.value = false
+			recommendId.value = ''
+			adjusting.value = null
+			if (confirmed.length === 0) {
+				// 今天还没有桌 → 生成今日推荐
+				generate()
+			}
+		}
+	}
+
+	// ---------- 生成 / 换菜 / 重排 ----------
+
+	function generate() {
+		if (busy.value) return
+		busy.value = true
+		errorMsg.value = ''
+		recommend().then((data : any) => {
+			recommendId.value = data.recommendId == null ? '' : data.recommendId
+			avoidWarning.value = data.avoidWarning === true
+			draftRecipes.value = data.recipes == null ? [] : data.recipes
+			return persistDraft()
+		}).catch((err : any) => {
+			busy.value = false
+			showErr(err, '推荐失败，请重试')
+		})
+	}
+
+	// 把当前草稿写回服务器（无草稿 id → 新建；有 → 带 updatedAt 更新）
+	function persistDraft() : Promise<any> {
+		const ids : number[] = draftRecipes.value.map((r : any) => r.id)
+		const payload : any = {
+			tableDate: today.value,
+			name: (draft.value != null && draft.value.name != null) ? draft.value.name : null,
+			status: 'draft',
+			sortIndex: (draft.value != null && draft.value.sortIndex != null) ? draft.value.sortIndex : 0,
+			recipeIds: ids,
+			avoidWarning: avoidWarning.value,
+			updatedAt: draft.value == null ? null : draft.value.updatedAt
+		}
+		if (draft.value != null) {
+			payload.id = draft.value.id
+		}
+		return saveTable(payload).then((t : any) => {
+			draft.value = { id: t.id, updatedAt: t.updatedAt, name: t.name, sortIndex: t.sortIndex }
+			if (t.id != null && recommendId.value !== '') {
+				recoMap[t.id] = recommendId.value
+			}
+			busy.value = false
+			return t
+		}).catch((err : any) => {
+			busy.value = false
+			if (err && err.code === 40901) {
+				uni.showToast({ title: '今日桌已在别处更新，已刷新', icon: 'none' })
+				loadPage()
+				return null
+			}
+			showErr(err, '保存草稿失败，请重试')
+			return null
+		})
+	}
+
+	function swapAt(i : number) {
+		if (busy.value) return
+		const cur = draftRecipes.value[i]
+		if (cur == null) return
+		if (recommendId.value === '') {
+			// 没有本次候选池（冷启动恢复的草稿 / 调整回来的桌）→ 重新生成一桌
+			generate()
+			return
+		}
+		busy.value = true
+		const ids : number[] = draftRecipes.value.map((r : any) => r.id)
+		swapRecipe(recommendId.value, cur.id, ids).then((data : any) => {
+			if (data == null) {
+				busy.value = false
+				uni.showToast({ title: '暂时没有其他合适的选择', icon: 'none' })
+				return
+			}
+			const next = draftRecipes.value.slice(0)
+			next[i] = data
+			draftRecipes.value = next
+			return persistDraft()
+		}).catch((err : any) => {
+			busy.value = false
+			if (err && err.code === 40401) {
+				// recommendId 过期/无效 → 重新生成
+				uni.showToast({ title: '推荐已过期，已重新生成', icon: 'none' })
+				generate()
+				return
+			}
+			showErr(err, '换菜失败，请重试')
+		})
+	}
+
+	function reshuffle() {
+		if (busy.value) return
+		generate()
+	}
+
+	function onAddOne() {
+		// 第 6 课实现食谱库多选并加入当前草稿
+		uni.showToast({ title: '「再加一道」将在第 6 课实现', icon: 'none' })
+	}
+
+	function onPlus() {
+		generate()
+	}
+
+	// ---------- 选好了 / 命名 ----------
+
+	function onChosen() {
+		if (busy.value) return
+		if (draft.value == null || draftRecipes.value.length === 0) {
+			uni.showToast({ title: '还没有菜可以选，先换一换或重排', icon: 'none' })
+			return
+		}
+		if (adjusting.value != null) {
+			// 调整回来的桌：名字和位置不变，不再弹命名框
+			confirmWithName(adjusting.value.name, adjusting.value.sortIndex)
+			return
+		}
+		nameInput.value = ''
+		namingError.value = ''
+		namingVisible.value = true
+	}
+
+	function pickTag(tg : string) {
+		nameInput.value = tg
+		namingError.value = ''
+	}
+
+	function onNameInput(e : any) {
+		nameInput.value = e.detail.value
+		namingError.value = ''
+	}
+
+	function closeNaming() {
+		namingVisible.value = false
+	}
+
+	function onNamingConfirm() {
+		if (busy.value) return
+		const nm = nameInput.value.trim()
+		if (nm === '') {
+			namingError.value = '先给这桌起个名字吧'
+			return
+		}
+		if (nm.length > 10) {
+			namingError.value = '桌名不超过 10 个字'
+			return
+		}
+		const nextIndex = todayConfirmed.value.length
+		confirmWithName(nm, nextIndex)
+	}
+
+	function confirmWithName(name : string, sortIndex : number) {
+		if (draft.value == null) return
+		busy.value = true
+		const ids : number[] = draftRecipes.value.map((r : any) => r.id)
+		const payload : any = {
+			id: draft.value.id,
+			tableDate: today.value,
+			name: name,
+			status: 'confirmed',
+			sortIndex: sortIndex,
+			recipeIds: ids,
+			avoidWarning: avoidWarning.value,
+			updatedAt: draft.value.updatedAt
+		}
+		const savingRecoId = recommendId.value
+		saveTable(payload).then((t : any) => {
+			busy.value = false
+			namingVisible.value = false
+			if (t.id != null && savingRecoId !== '') {
+				recoMap[t.id] = savingRecoId
+			}
+			const list = todayConfirmed.value.slice(0)
+			list.push(t)
+			list.sort((a : any, b : any) => ((a.sortIndex == null ? 0 : a.sortIndex) - (b.sortIndex == null ? 0 : b.sortIndex)))
+			todayConfirmed.value = list
+			// 草稿清空 → 推荐卡收缩为「今日推荐 · 已选好」
+			draft.value = null
+			draftRecipes.value = []
+			avoidWarning.value = false
+			adjusting.value = null
+			recommendId.value = ''
+		}).catch((err : any) => {
+			busy.value = false
+			showErr(err, '保存失败，请重试')
+		})
+	}
+
+	// ---------- 调整 / 取消 ----------
+
+	function onAdjust(t : any) {
+		if (busy.value) return
+		if (draft.value != null) {
+			uni.showToast({ title: '当前有一桌还没选好，先完成它', icon: 'none' })
+			return
+		}
+		busy.value = true
+		saveTable({
+			id: t.id,
+			tableDate: t.tableDate,
+			name: t.name,
+			status: 'draft',
+			sortIndex: t.sortIndex,
+			recipeIds: t.recipeIds,
+			avoidWarning: t.avoidWarning,
+			updatedAt: t.updatedAt
+		}).then((row : any) => {
+			busy.value = false
+			todayConfirmed.value = todayConfirmed.value.filter((x : any) => x.id !== row.id)
+			draft.value = { id: row.id, updatedAt: row.updatedAt, name: row.name, sortIndex: row.sortIndex }
+			draftRecipes.value = row.recipes == null ? [] : row.recipes
+			avoidWarning.value = row.avoidWarning === true
+			adjusting.value = { name: row.name, sortIndex: row.sortIndex == null ? 0 : row.sortIndex }
+			recommendId.value = recoMap[row.id] == null ? '' : recoMap[row.id]
+		}).catch((err : any) => {
+			busy.value = false
+			showErr(err, '调整失败，请重试')
+		})
+	}
+
+	function onCancel(t : any) {
+		if (busy.value) return
+		uni.showModal({
+			title: '取消这一桌',
+			content: '确定取消「' + (t.name || '') + '」吗？',
+			success: (res : any) => {
+				if (!res.confirm) return
+				busy.value = true
+				deleteTable(t.id).then((_ : any) => {
+					busy.value = false
+					todayConfirmed.value = todayConfirmed.value.filter((x : any) => x.id !== t.id)
+					// 今天的桌都取消后，推荐卡重新展开
+					if (todayConfirmed.value.length === 0 && draft.value == null) {
+						generate()
+					}
+				}).catch((err : any) => {
+					busy.value = false
+					showErr(err, '取消失败，请重试')
 				})
 			}
 		})
+	}
+
+	// ---------- 其它 ----------
+
+	function toSettings() {
+		uni.navigateTo({ url: '/pages/settings/settings' })
+	}
+
+	function openTable(t : any) {
+		// 清单 / 做法页在第 7 课实现，这里先带 id 进去占位
+		uni.navigateTo({ url: '/pages/table/table?id=' + t.id })
+	}
+
+	// 从设置页返回：偏好变了且今天还没有已选好的桌 → 按新设置重排（R8）
+	function refreshAfterBack() {
+		if (!ensureLogin()) return
+		fetchMe().then((me : any) => {
+			const next = normalizePrefs(me)
+			const changed = prefsSnap !== '' && snapOf(next) !== prefsSnap
+			prefs.value = next
+			prefsSnap = snapOf(next)
+			if (changed && todayConfirmed.value.length === 0) {
+				generate()
+			}
+		}).catch((e : any) => {})
+	}
+
+	onLoad(() => {
+		loadPage()
+	})
+
+	onShow(() => {
+		if (!ensureLogin()) return
+		if (firstShow) {
+			firstShow = false
+			return
+		}
+		refreshAfterBack()
 	})
 </script>
 
 <style>
-	.page-title {
-		margin: 24px;
-		font-size: 16px;
-		color: #3d342c;
-	}
+	.page { min-height: 100vh; padding: 16px; background-color: #f7f1e6; }
+
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.btn-ghost { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
+
+	.head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+	.head-titles { display: flex; flex-direction: column; }
+	.date-text { font-size: 12px; color: #8c7f70; }
+	.title { margin-top: 4px; font-size: 22px; font-weight: 600; color: #3d342c; }
+	.head-right { display: flex; flex-direction: row; align-items: center; }
+	.prefs-line { font-size: 12px; color: #8c7f70; }
+	.link { margin-left: 8px; font-size: 13px; color: #c96f4a; }
+
+	.rec-card { background-color: #fffdf8; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+	.rec-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+	.rec-title { font-size: 15px; font-weight: 600; color: #3d342c; }
+	.rec-busy { font-size: 12px; color: #8c7f70; }
+	.warn-line { padding: 6px 10px; border-radius: 8px; background-color: #fbf0d9; margin-bottom: 6px; }
+	.warn-text { font-size: 12px; color: #8a5a14; }
+	.empty-line { padding: 14px 0; }
+	.empty-text { font-size: 13px; color: #8c7f70; }
+	.dish-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #f0e8da; }
+	.dish-name { font-size: 15px; color: #3d342c; }
+	.swap-btn { padding: 4px 14px; border-radius: 13px; border: 1px solid #e5dcc9; font-size: 13px; color: #c96f4a; }
+	.rec-foot { display: flex; flex-direction: row; justify-content: space-between; margin-top: 10px; }
+	.foot-link { font-size: 13px; color: #8c7f70; }
+	.primary-btn { margin-top: 12px; height: 44px; line-height: 44px; border-radius: 22px; background-color: #3d342c; color: #ffffff; font-size: 16px; }
+
+	.rec-collapsed { display: flex; flex-direction: row; justify-content: space-between; align-items: center; background-color: #fffdf8; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+	.collapsed-text { font-size: 14px; color: #8c7f70; }
+	.plus-btn { width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 15px; background-color: #3d342c; color: #ffffff; font-size: 18px; }
+
+	.cards { margin-top: 4px; }
+	.table-card { display: flex; flex-direction: row; align-items: center; background-color: #fffdf8; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+	.table-card.history { opacity: 0.85; }
+	.table-main { flex: 1; }
+	.table-head { display: flex; flex-direction: row; align-items: center; }
+	.table-name { font-size: 15px; font-weight: 600; color: #3d342c; }
+	.table-meta { margin-left: 8px; font-size: 12px; color: #8c7f70; }
+	.table-dishes { display: block; margin-top: 4px; font-size: 12px; color: #8c7f70; }
+	.table-ops { display: flex; flex-direction: column; align-items: flex-end; margin-left: 8px; }
+	.op-btn { padding: 3px 0; font-size: 13px; color: #c96f4a; }
+	.op-btn.danger { color: #b3402e; }
+
+	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(61, 52, 44, 0.5); display: flex; align-items: center; justify-content: center; padding: 24px; }
+	.dialog { width: 100%; background-color: #fffdf8; border-radius: 16px; padding: 18px; }
+	.dialog-title { display: block; font-size: 17px; font-weight: 600; color: #3d342c; margin-bottom: 12px; }
+	.tags { display: flex; flex-direction: row; flex-wrap: wrap; }
+	.tag { padding: 6px 14px; margin: 0 8px 8px 0; border-radius: 16px; border: 1px solid #e5dcc9; background-color: #ffffff; }
+	.tag-on { background-color: #c96f4a; border-color: #c96f4a; }
+	.tag-text { font-size: 13px; color: #3d342c; }
+	.tag-text-on { color: #ffffff; }
+	.name-input { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #e5dcc9; background-color: #ffffff; font-size: 14px; color: #3d342c; }
+	.naming-error { display: block; margin-top: 8px; font-size: 12px; color: #b3402e; }
+	.dialog-actions { display: flex; flex-direction: row; justify-content: flex-end; margin-top: 12px; }
+	.small-btn { margin-top: 0; margin-left: 10px; height: 38px; line-height: 38px; padding: 0 22px; border-radius: 19px; background-color: transparent; border: 1px solid #e5dcc9; color: #3d342c; font-size: 14px; }
 </style>

@@ -1,0 +1,30 @@
+import { request } from './request.uts'
+
+// GET /api/mp/tables：今天的草稿/已确认桌 + 近 30 天已确认历史（每条含 recipes）
+export function fetchTables() : Promise<any[]> {
+	return request('/api/mp/tables', 'GET', null, true)
+}
+
+// PUT /api/mp/tables：按桌保存（id 为空 = 新建；带 updatedAt 做冲突比较，409 时返回服务器副本）
+export function saveTable(payload : any) : Promise<any> {
+	return request('/api/mp/tables', 'PUT', payload, true)
+}
+
+// DELETE /api/mp/tables/{id}：只能删今天的桌
+export function deleteTable(id : number) : Promise<any> {
+	return request('/api/mp/tables/' + id, 'DELETE', null, true)
+}
+
+// POST /api/mp/recommend：服务端按设置生成一桌 → { recommendId, recipes, avoidWarning }
+export function recommend() : Promise<any> {
+	return request('/api/mp/recommend', 'POST', {}, true)
+}
+
+// POST /api/mp/recommend/swap：从本次推荐候选 SET 换一道；data 为 null 表示没有别的选择了
+export function swapRecipe(recommendId : string, recipeId : number, recipeIds : number[]) : Promise<any> {
+	return request('/api/mp/recommend/swap', 'POST', {
+		recommendId: recommendId,
+		recipeId: recipeId,
+		recipeIds: recipeIds
+	}, true)
+}
