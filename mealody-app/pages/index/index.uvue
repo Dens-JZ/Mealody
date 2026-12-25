@@ -707,7 +707,7 @@
 	.op-btn { padding: 3px 0; font-size: 13px; color: #c96f4a; }
 	.op-btn.danger { color: #b3402e; }
 
-	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(61, 52, 44, 0.5); display: flex; align-items: center; justify-content: center; padding: 24px; }
+	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 100; background-color: rgba(61, 52, 44, 0.5); display: flex; align-items: center; justify-content: center; padding: 24px; }
 	.dialog { width: 100%; background-color: #fffdf8; border-radius: 16px; padding: 18px; }
 	.dialog-title { display: block; font-size: 17px; font-weight: 600; color: #3d342c; margin-bottom: 12px; }
 	.tags { display: flex; flex-direction: row; flex-wrap: wrap; }
