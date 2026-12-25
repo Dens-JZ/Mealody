@@ -68,7 +68,7 @@
 		</view>
 		<view v-else-if="errorMsg !== ''" class="state">
 			<text class="state-text">{{ errorMsg }}</text>
-			<button class="btn-ghost" @click="loadRecipes">重试</button>
+			<button class="btn-ghost" @click="reload">重试</button>
 		</view>
 		<view v-else-if="list.length === 0" class="state">
 			<text class="state-text">没有符合条件的菜谱</text>
@@ -143,7 +143,8 @@
 	const tasteOptions = ref<any[]>([])
 
 	const list = ref<any[]>([])
-	const loading = ref(false)
+	// 初始就是加载中：避免首次进页在字典还没拉完时闪一下「没有符合条件的菜谱」
+	const loading = ref(true)
 	const errorMsg = ref('')
 
 	// ---- 配一桌（多选）状态 ----
@@ -189,7 +190,7 @@
 	}
 
 	function onSearch() {
-		loadRecipes()
+		loadRecipeList()
 	}
 
 	function toggleFilter(dim : string, code : string) {
@@ -198,16 +199,16 @@
 		} else {
 			selected.value[dim] = code
 		}
-		loadRecipes()
+		loadRecipeList()
 	}
 
 	function clearFilters() {
 		selected.value = { cuisine: '', dishType: '', taste: '' }
 		keyword.value = ''
-		loadRecipes()
+		loadRecipeList()
 	}
 
-	function loadRecipes() {
+	function loadRecipeList() {
 		loading.value = true
 		errorMsg.value = ''
 		fetchRecipes({
@@ -221,6 +222,24 @@
 		}).catch((err : any) => {
 			loading.value = false
 			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	// 筛选选项（bootstrap 字典）加载；失败不阻塞列表，但重试时一并重拉选项
+	function loadOptions() {
+		return fetchBootstrap().then(() => {
+			applyOptions()
+		}).catch((err : any) => {
+			if (!(err && err.toasted)) {
+				uni.showToast({ title: (err && err.message) ? err.message : '选项加载失败', icon: 'none' })
+			}
+		})
+	}
+
+	// 首次进入 / 失败重试：选项 + 列表一起重拉
+	function reload() {
+		loadOptions().then(() => {
+			loadRecipeList()
 		})
 	}
 
@@ -469,16 +488,8 @@
 		if (!ensureLogin()) {
 			return
 		}
-		// 筛选 chips 的选项全部来自 bootstrap 字典
-		fetchBootstrap().then(() => {
-			applyOptions()
-		}).catch((err : any) => {
-			if (!(err && err.toasted)) {
-				uni.showToast({ title: (err && err.message) ? err.message : '选项加载失败', icon: 'none' })
-			}
-		}).then(() => {
-			loadRecipes()
-		})
+		// 筛选 chips 的选项来自 bootstrap 字典，随后拉列表
+		reload()
 	})
 
 	onShow(() => {
@@ -494,7 +505,7 @@
 		refreshBootstrap().then((changed : boolean) => {
 			if (changed) {
 				applyOptions()
-				loadRecipes()
+				loadRecipeList()
 			}
 		}).catch((e : any) => {
 			// 刷新失败不打扰当前页面，保留已有列表

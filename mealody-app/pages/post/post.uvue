@@ -5,7 +5,8 @@
 		</view>
 		<view v-else-if="errorMsg !== ''" class="state">
 			<text class="state-text">{{ errorMsg }}</text>
-			<button class="btn-ghost" @click="load">重试</button>
+			<button v-if="notFound" class="btn-ghost" @click="goBack">返回上一页</button>
+			<button v-else class="btn-ghost" @click="load">重试</button>
 		</view>
 
 		<view v-else-if="post != null" class="content">
@@ -73,6 +74,8 @@
 	const related = ref<any[]>([])
 	const loading = ref(true)
 	const errorMsg = ref('')
+	// 404（帖子不存在或未发布）：不给无意义的重试，改为返回
+	const notFound = ref(false)
 	const coverFailed = ref(false)
 	const coverClass = ref('')
 
@@ -81,6 +84,7 @@
 	function load() {
 		loading.value = true
 		errorMsg.value = ''
+		notFound.value = false
 		coverFailed.value = false
 		fetchPostDetail(postId).then((data : any) => {
 			post.value = data
@@ -90,7 +94,19 @@
 			loading.value = false
 		}).catch((err : any) => {
 			loading.value = false
+			if (err && err.code === 40401) {
+				notFound.value = true
+			}
 			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function goBack() {
+		uni.navigateBack({
+			fail: (err : any) => {
+				console.error('返回失败，回今日页：', err)
+				uni.switchTab({ url: '/pages/index/index' })
+			}
 		})
 	}
 

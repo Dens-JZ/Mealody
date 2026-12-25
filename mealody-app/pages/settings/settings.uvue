@@ -1,5 +1,14 @@
 <template>
 	<view class="page">
+		<view v-if="loading" class="state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="errorMsg !== ''" class="state">
+			<text class="state-text">{{ errorMsg }}</text>
+			<button class="retry-btn" @click="load">重试</button>
+		</view>
+
+		<view v-else>
 		<view class="top">
 			<text class="title">{{ isOnboarding ? '先告诉我你的口味' : '推荐设置' }}</text>
 			<text class="sub">人数、菜数、口味、忌口、菜系，保存后立即生效</text>
@@ -61,6 +70,7 @@
 			<button v-if="isOnboarding" class="btn-ghost" :disabled="saving" @click="onSkip">跳过，先用默认设置</button>
 			<button class="btn-primary" :loading="saving" :disabled="saving" @click="onSave">{{ isOnboarding ? '按这个来' : '保存设置' }}</button>
 		</view>
+		</view>
 	</view>
 </template>
 
@@ -72,6 +82,9 @@
 
 	const isOnboarding = ref(false)
 	const saving = ref(false)
+	// 首屏加载态 / 失败态：拿不到设置时不能拿默认值冒充真实设置
+	const loading = ref(true)
+	const errorMsg = ref('')
 
 	const cuisineOptions = ref<any[]>([])
 	const tasteOptions = ref<any[]>([])
@@ -152,21 +165,19 @@
 
 	function load() {
 		if (!ensureLogin()) return
+		loading.value = true
+		errorMsg.value = ''
 		fetchBootstrap().then(() => {
 			cuisineOptions.value = getDict('cuisine')
 			tasteOptions.value = getDict('taste')
 			avoidOptions.value = getDict('avoid')
-		}).catch((err : any) => {
-			if (!(err && err.toasted)) {
-				uni.showToast({ title: (err && err.message) ? err.message : '选项加载失败', icon: 'none' })
-			}
-		})
-		fetchMe().then((me : any) => {
+			return fetchMe()
+		}).then((me : any) => {
 			prefs.value = normalizePrefs(me)
+			loading.value = false
 		}).catch((err : any) => {
-			if (!(err && err.toasted)) {
-				uni.showToast({ title: (err && err.message) ? err.message : '设置加载失败', icon: 'none' })
-			}
+			loading.value = false
+			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
 		})
 	}
 
@@ -229,6 +240,9 @@
 
 <style>
 	.page { min-height: 100vh; padding: 20px 16px 40px; background-color: #f7f1e6; }
+	.state { margin-top: 100px; display: flex; flex-direction: column; align-items: center; }
+	.state-text { font-size: 14px; color: #8c7f70; }
+	.retry-btn { margin-top: 14px; height: 38px; line-height: 38px; padding: 0 24px; border-radius: 19px; border: 1px solid #e5dcc9; background-color: transparent; color: #3d342c; font-size: 13px; }
 	.top { margin-bottom: 14px; }
 	.title { display: block; font-size: 22px; font-weight: 600; color: #3d342c; }
 	.sub { display: block; margin-top: 6px; font-size: 13px; color: #8c7f70; }

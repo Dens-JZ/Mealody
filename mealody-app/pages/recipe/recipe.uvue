@@ -5,7 +5,8 @@
 		</view>
 		<view v-else-if="errorMsg !== ''" class="state">
 			<text class="state-text">{{ errorMsg }}</text>
-			<button class="btn-ghost" @click="load">重试</button>
+			<button v-if="notFound" class="btn-ghost" @click="goBack">返回上一页</button>
+			<button v-else class="btn-ghost" @click="load">重试</button>
 		</view>
 
 		<view v-else-if="recipe != null" class="content">
@@ -90,6 +91,8 @@
 	const recipe = ref<any>(null)
 	const loading = ref(true)
 	const errorMsg = ref('')
+	// 404（菜谱不存在或未下架不在自己桌里）：不给无意义的重试，改为返回
+	const notFound = ref(false)
 	const coverFailed = ref(false)
 
 	const cuisineName = ref('')
@@ -206,6 +209,7 @@
 	function load() {
 		loading.value = true
 		errorMsg.value = ''
+		notFound.value = false
 		coverFailed.value = false
 		// 先确保字典（菜系/类型展示名）就绪，再拉详情；bootstrap 失败不阻塞详情
 		fetchBootstrap().catch((e : any) => null).then((_ : any) => {
@@ -225,7 +229,19 @@
 			refreshTodayState()
 		}).catch((err : any) => {
 			loading.value = false
+			if (err && err.code === 40401) {
+				notFound.value = true
+			}
 			errorMsg.value = (err && err.message) ? err.message : '加载失败，请重试'
+		})
+	}
+
+	function goBack() {
+		uni.navigateBack({
+			fail: (err : any) => {
+				console.error('返回失败，回今日页：', err)
+				uni.switchTab({ url: '/pages/index/index' })
+			}
 		})
 	}
 

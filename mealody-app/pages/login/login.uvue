@@ -34,10 +34,13 @@
 		if (!getToken()) {
 			return
 		}
+		loading.value = true
 		fetchMe().then((me: any) => {
+			loading.value = false
 			routeAfterMe(me)
 		}).catch(() => {
-			// token 无效时 request 已清 token 并留在登录页，这里不用再提示
+			// token 无效时 request 已清 token 并留在登录页；断网时 request 已提示，恢复按钮即可重试
+			loading.value = false
 		})
 	})
 

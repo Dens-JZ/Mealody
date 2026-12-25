@@ -26,6 +26,7 @@ export function request(path, method, data, needAuth = true) {
 			method: method,
 			header: header,
 			data: data,
+			timeout: 15000,
 			success: (res) => {
 				const body: any = res.data || {}
 				// 出口 2：需要登录的请求遇到 HTTP 401 或业务码 40101 → 清 token 回登录页

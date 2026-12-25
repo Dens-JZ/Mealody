@@ -49,7 +49,7 @@
 				</view>
 			</view>
 
-			<!-- 第一层：今日推荐卡（有草稿时展开） -->
+			<!-- 第一层：今日推荐卡（有草稿时展开 / 推荐失败可重试 / 配菜中加载态） -->
 			<view v-if="draft != null" class="rec-card">
 				<view class="rec-head">
 					<text class="rec-title">{{ adjusting != null ? '调整中 · 「' + adjusting.name + '」' : '今日推荐' }}</text>
@@ -71,6 +71,25 @@
 					<text class="foot-link" @click="reshuffle">整桌重排</text>
 				</view>
 				<button class="primary-btn" :disabled="busy" @click="onChosen">选好了</button>
+			</view>
+
+			<!-- 推荐失败：明确文案 + 重试（断网不白屏） -->
+			<view v-else-if="recError !== ''" class="rec-card">
+				<view class="rec-head">
+					<text class="rec-title">今日推荐</text>
+				</view>
+				<view class="empty-line">
+					<text class="empty-text">{{ recError }}</text>
+				</view>
+				<button class="primary-btn" @click="generate">重新推荐</button>
+			</view>
+
+			<!-- 正在生成推荐（首次进入或点「+」后）的加载态 -->
+			<view v-else-if="busy" class="rec-card">
+				<view class="rec-head">
+					<text class="rec-title">今日推荐</text>
+					<text class="rec-busy">正在为你配菜…</text>
+				</view>
 			</view>
 
 			<!-- 推荐卡收缩态：今天已有选好的桌、且当前没有正在编辑的草稿 -->
@@ -163,6 +182,8 @@
 	const draftRecipes = ref<any[]>([])
 	const recommendId = ref('')
 	const avoidWarning = ref(false)
+	// 推荐失败时的文案（页面内展示 + 重新推荐按钮）
+	const recError = ref('')
 	// 调整中的已确认桌：记住原名原位置，再次选好了不再弹命名框（D17/R21）
 	const adjusting = ref<any>(null)    // { name, sortIndex } | null
 
@@ -259,6 +280,7 @@
 			draft.value = { id: d.id, updatedAt: d.updatedAt, name: d.name, sortIndex: d.sortIndex }
 			draftRecipes.value = d.recipes == null ? [] : d.recipes
 			avoidWarning.value = d.avoidWarning === true
+			recError.value = ''
 			// 同一张草稿（如从清单页返回）保留内存里的 recommendId；否则按记录恢复
 			if (!sameDraft) {
 				recommendId.value = recoMap[d.id] == null ? '' : recoMap[d.id]
@@ -275,6 +297,7 @@
 			avoidWarning.value = false
 			recommendId.value = ''
 			adjusting.value = null
+			recError.value = ''
 			if (confirmed.length === 0) {
 				// 今天还没有桌 → 生成今日推荐
 				generate()
@@ -287,6 +310,7 @@
 	function generate() {
 		if (busy.value) return
 		busy.value = true
+		recError.value = ''
 		errorMsg.value = ''
 		recommend().then((data : any) => {
 			recommendId.value = data.recommendId == null ? '' : data.recommendId
@@ -295,7 +319,14 @@
 			return persistDraft()
 		}).catch((err : any) => {
 			busy.value = false
-			showErr(err, '推荐失败，请重试')
+			const msg = (err && err.message) ? err.message : '推荐失败，请重试'
+			if (draft.value != null) {
+				// 已有草稿在展示（重排 / 从调整态重新生成失败）：弹提示，保留当前草稿
+				showErr(err, '推荐失败，请重试')
+			} else {
+				// 页面上没有草稿可展示：用页面内失败态 + 重新推荐
+				recError.value = msg
+			}
 		})
 	}
 
@@ -333,6 +364,10 @@
 				return null
 			}
 			showErr(err, '保存草稿失败，请重试')
+			// 新桌首次落库就失败：页面没有草稿可展示，改为页面内失败态 + 重试
+			if (draft.value == null) {
+				recError.value = (err && err.message) ? err.message : '保存草稿失败，请重试'
+			}
 			return null
 		})
 	}

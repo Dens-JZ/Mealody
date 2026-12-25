@@ -5,7 +5,8 @@
 		</view>
 		<view v-else-if="errorMsg !== ''" class="state">
 			<text class="state-text">{{ errorMsg }}</text>
-			<button class="btn-ghost" @click="loadPage">重试</button>
+			<button v-if="notFound" class="btn-ghost" @click="goBack">返回上一页</button>
+			<button v-else class="btn-ghost" @click="loadPage">重试</button>
 		</view>
 
 		<view v-else class="content">
@@ -88,6 +89,8 @@
 
 	const loading = ref(true)
 	const errorMsg = ref('')
+	// 桌不存在或已删除（如被别处取消）：不给无意义的重试，改为返回
+	const notFound = ref(false)
 	const activeTab = ref(0)
 	const table = ref<any>(null)
 	const shopping = ref<any>({ groups: [] })
@@ -127,6 +130,7 @@
 		}
 		loading.value = true
 		errorMsg.value = ''
+		notFound.value = false
 		fetchTables().then((tables : any[]) => {
 			let found : any = null
 			for (const t of tables) {
@@ -137,6 +141,7 @@
 			}
 			if (found == null) {
 				loading.value = false
+				notFound.value = true
 				errorMsg.value = '这一桌不存在或已删除'
 				return
 			}
@@ -312,6 +317,15 @@
 		uni.navigateTo({
 			url: '/pages/recipe/recipe?id=' + r.id,
 			fail: (err : any) => console.error('打开详情失败：', err)
+		})
+	}
+
+	function goBack() {
+		uni.navigateBack({
+			fail: (err : any) => {
+				console.error('返回失败，回今日页：', err)
+				uni.switchTab({ url: '/pages/index/index' })
+			}
 		})
 	}
 

@@ -54,7 +54,8 @@
 			const p = normalizePrefs(me)
 			summary.value = p.peopleCount + ' 人 · ' + p.dishCount + ' 道'
 		}).catch((e : any) => {
-			// 摘要拿不到不阻塞入口，保留空摘要
+			// 摘要拿不到不阻塞入口，但明确显示失败而不是留空
+			summary.value = '加载失败'
 		})
 	}
 
