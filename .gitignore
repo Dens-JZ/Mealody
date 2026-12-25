@@ -74,3 +74,6 @@ $RECYCLE.BIN/
 *.local
 .history/
 .cursor/
+
+# 本机图片目录（03 §四：不入库）
+data/images/

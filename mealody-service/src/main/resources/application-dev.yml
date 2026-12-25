@@ -7,3 +7,8 @@ spring:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
+
+# 开发期打开业务与 MyBatis SQL 日志（请求日志由 RequestLogFilter 打印；文件日志见 logback-spring.xml）
+logging:
+  level:
+    com.djz.mealody: debug

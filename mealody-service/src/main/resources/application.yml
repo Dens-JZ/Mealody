@@ -12,3 +12,7 @@ wechat:
   appid: ${WECHAT_APPID:}
   appsecret: ${WECHAT_APPSECRET:}
   mock-enabled: ${WECHAT_MOCK_ENABLED:false}
+
+# 本地图片目录：开发期由 Spring 映射 /images/**（09 §九）；生产由 Nginx 直接出
+mealody:
+  images-dir: ${IMAGES_DIR:../data/images}

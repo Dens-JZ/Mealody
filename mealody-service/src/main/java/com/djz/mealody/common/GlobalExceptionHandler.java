@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 
 /** 所有 Controller 抛出的异常在这里统一收口成 Result */
@@ -29,6 +30,13 @@ public class GlobalExceptionHandler {
             .orElse(ErrorCode.PARAM_INVALID.getMessage());
         return ResponseEntity.status(ErrorCode.PARAM_INVALID.getHttpStatus())
             .body(Result.fail(ErrorCode.PARAM_INVALID, msg, null));
+    }
+
+    /** 路由 / 静态资源不存在 → 404（不被兜底成 500） */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Result<Void>> handleNoResource(NoResourceFoundException e) {
+        return ResponseEntity.status(ErrorCode.NOT_FOUND.getHttpStatus())
+            .body(Result.fail(ErrorCode.NOT_FOUND));
     }
 
     /** 兜底：堆栈只进日志，绝不泄漏给客户端 */
