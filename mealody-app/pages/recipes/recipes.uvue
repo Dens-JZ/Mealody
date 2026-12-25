@@ -256,12 +256,9 @@
 
 	// ---------- 配一桌：进入 / 退出多选 ----------
 
-	function onPlanClick() {
-		if (selecting.value) {
-			exitSelecting()
-			return
-		}
+	function enterSelecting() {
 		if (!ensureLogin()) return
+		if (selecting.value) return
 		// 进入多选先拉设置：忌口是硬约束，命中的菜不能选进这桌
 		submitting.value = true
 		fetchMe().then((me : any) => {
@@ -277,6 +274,14 @@
 				uni.showToast({ title: (err && err.message) ? err.message : '加载设置失败', icon: 'none' })
 			}
 		})
+	}
+
+	function onPlanClick() {
+		if (selecting.value) {
+			exitSelecting()
+			return
+		}
+		enterSelecting()
 	}
 
 	function exitSelecting() {
@@ -496,6 +501,12 @@
 		// 从详情返回：保留筛选条件和列表（页面还在栈里），只确保登录态，不重拉
 		if (!ensureLogin()) {
 			return
+		}
+		// 今日页「＋ 再加一道」切过来（key 与 index.uvue 约定一致）：自动进入配一桌多选
+		const pickFlag = uni.getStorageSync('mealody.pickMode')
+		if (pickFlag !== '' && pickFlag !== null && pickFlag !== undefined) {
+			uni.removeStorageSync('mealody.pickMode')
+			enterSelecting()
 		}
 		if (firstShow) {
 			firstShow = false

@@ -411,8 +411,17 @@
 	}
 
 	function onAddOne() {
-		// 第 6 课实现食谱库多选并加入当前草稿
-		uni.showToast({ title: '「再加一道」将在第 6 课实现', icon: 'none' })
+		// 给食谱库留标记（key 与 recipes.uvue 约定一致）：切过去后自动进入「配一桌」多选，
+		// 选完点「加入今天这桌」并入当前草稿
+		uni.setStorageSync('mealody.pickMode', '1')
+		uni.switchTab({
+			url: '/pages/recipes/recipes',
+			fail: (err : any) => {
+				uni.removeStorageSync('mealody.pickMode')
+				console.error('打开食谱库失败：', err)
+				uni.showToast({ title: '打开食谱库失败，请重试', icon: 'none' })
+			}
+		})
 	}
 
 	function onPlus() {
