@@ -14,6 +14,7 @@ import com.djz.mealody.recipe.dto.RecipeVO;
 import com.djz.mealody.recipe.entity.Recipe;
 import com.djz.mealody.recipe.mapper.RecipeMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +41,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * 换菜：只从该 recommendId 的 SET 里排除当前菜与当前桌已有菜后随机取 1 道，不重跑 15 天过滤。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MpRecommendService {
@@ -74,6 +76,8 @@ public class MpRecommendService {
             avoidCodes = assembler.parseStrings(prefs.getAvoidCodes());
             tasteCodes = assembler.parseStrings(prefs.getTasteCodes());
         }
+        log.info("生成推荐 user={}：菜数={}，菜系限制={}，忌口={}，口味偏好={}",
+                userId, dishCount, cuisineCodes, avoidCodes, tasteCodes);
 
         // 步骤 2：全部上架且未软删的菜（+ 字典停用过滤，与 AC-04 一致）
         List<Recipe> all = recipeMapper.selectList(new LambdaQueryWrapper<Recipe>()
@@ -135,6 +139,9 @@ public class MpRecommendService {
                 candidates.add(r);
             }
         }
+        log.info("推荐候选过滤 user={}：上架总池={} → 菜系后={} → 忌口后={}（avoidWarning={}）→ 剔除近15天{}个+今日占用{}个 → 候选={}",
+                userId, all.size(), byCuisine.size(), byAvoid.size(), avoidWarning,
+                recentIds.size(), todayIds.size(), candidates.size());
 
         // 步骤 6：生成 recommendId，候选写 Redis SET（TTL 2 小时）+ 归属记录
         String recommendId = UUID.randomUUID().toString().replace("-", "");
@@ -152,6 +159,12 @@ public class MpRecommendService {
         // 步骤 7：按结构名额组成一桌
         List<Recipe> picked = compose(candidates, dishCount, tasteCodes);
         List<RecipeVO> voList = assembler.toVOList(picked);
+        List<String> names = new ArrayList<>();
+        for (Recipe p : picked) {
+            names.add(p.getName());
+        }
+        log.info("推荐完成 user={}：recommendId={}，成桌 {} 道 {}，avoidWarning={}",
+                userId, recommendId, picked.size(), names, avoidWarning);
         return new RecommendVO(recommendId, voList, avoidWarning);
     }
 
@@ -171,6 +184,7 @@ public class MpRecommendService {
         // 归属校验：别人的、过期的、不存在的都不给换（ALG5）
         String owner = redis.opsForValue().get(ownerKey(rid));
         if (owner == null || !owner.equals(String.valueOf(userId))) {
+            log.warn("换菜失败 user={}：recommendId={} 不存在/已过期/不属于该用户", userId, rid);
             throw new BizException(ErrorCode.NOT_FOUND, "推荐已过期或不存在，请重新生成");
         }
 
@@ -200,6 +214,7 @@ public class MpRecommendService {
             }
         }
         if (pool.isEmpty()) {
+            log.info("换菜无候选 user={} recommendId={}：SET 内可选菜已用完", userId, rid);
             return null;
         }
 
@@ -208,9 +223,11 @@ public class MpRecommendService {
         for (Long id : pool) {
             Recipe r = recipeMapper.selectById(id);
             if (r != null && r.getDeletedAt() == null && "published".equals(r.getStatus())) {
+                log.info("换菜成功 user={} recommendId={}：换掉={} → 换成={}({})", userId, rid, req.recipeId(), r.getName(), r.getId());
                 return assembler.toVO(r);
             }
         }
+        log.info("换菜无候选 user={} recommendId={}：候选已全部下架/删除", userId, rid);
         return null;
     }
 

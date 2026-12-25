@@ -76,6 +76,7 @@ public class MpContentService {
     public MpBootstrapVO bootstrap() {
         MpBootstrapVO cached = readCache(KEY_BOOTSTRAP, new TypeReference<MpBootstrapVO>() {});
         if (cached != null) {
+            log.debug("bootstrap 命中 Redis 缓存（contentVersion={}）", cached.contentVersion());
             return cached;
         }
         ContentMeta meta = contentMetaMapper.selectById(1L);
@@ -88,6 +89,8 @@ public class MpContentService {
                 loadNoticeSummaries()
         );
         writeCache(KEY_BOOTSTRAP, vo);
+        log.info("bootstrap 回源 MySQL 并回填缓存：contentVersion={}，字典 {} 组，轮播 {} 条，公告摘要 {} 条",
+                version, vo.dicts().size(), vo.carousel().size(), vo.notices().size());
         return vo;
     }
 
@@ -187,7 +190,9 @@ public class MpContentService {
                     .or().like(Recipe::getTasteTags, q));
         }
         wrapper.orderByDesc(Recipe::getSortWeight).orderByDesc(Recipe::getId);
-        return recipeMapper.selectList(wrapper).stream().map(this::toRecipeVO).toList();
+        List<Recipe> found = recipeMapper.selectList(wrapper);
+        log.debug("小程序菜谱列表查询：cuisine={} dishType={} taste={} q={} → {} 条", cuisine, dishType, taste, q, found.size());
+        return found.stream().map(this::toRecipeVO).toList();
     }
 
     /**

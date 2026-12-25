@@ -11,6 +11,7 @@ import com.djz.mealody.post.entity.Post;
 import com.djz.mealody.post.mapper.CarouselSlotMapper;
 import com.djz.mealody.post.mapper.PostMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import java.util.List;
  * 轮播位管理（09 §七 GET/PUT /api/admin/carousel）：
  * 保存为整表覆盖；展示字段来自绑定帖子。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CarouselService {
@@ -71,6 +73,11 @@ public class CarouselService {
             carouselSlotMapper.insert(slot);
         }
         contentVersionService.bumpAndEvict();
+        List<Long> postIds = new ArrayList<>();
+        for (CarouselSaveReq.Slot s : slots) {
+            postIds.add(s.postId());
+        }
+        log.info("轮播整表保存：共 {} 个槽位，postIds={}", slots.size(), postIds);
         return list();
     }
 }

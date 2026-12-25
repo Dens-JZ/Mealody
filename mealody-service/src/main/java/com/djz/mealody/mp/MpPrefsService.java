@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +31,7 @@ import java.util.List;
  *   等于或晚于 → 保存成功，服务器 updated_at 写为服务器当前时间。
  * 首次保存或跳过后 onboardingDone = true。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MpPrefsService {
@@ -57,6 +59,7 @@ public class MpPrefsService {
     public void clearData(Long userId) {
         prefsMapper.deleteById(userId);
         tableMapper.delete(new LambdaQueryWrapper<MpUserTable>().eq(MpUserTable::getUserId, userId));
+        log.info("清除用户业务数据 user={}：prefs 与全部桌已删除（mp_user 保留，onboardingDone 重置为 false）", userId);
     }
 
     public PrefsVO savePrefs(Long userId, PrefsSaveReq req) {
@@ -86,6 +89,7 @@ public class MpPrefsService {
                     : req.updatedAt().withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
             // 缺失或更早 → 409，连同服务器当前副本一起返回，客户端直接用副本替换本地
             if (reqUpdated == null || (serverUpdated != null && reqUpdated.isBefore(serverUpdated))) {
+                log.warn("保存设置冲突 user={}：请求 updatedAt={} 早于(或缺失于)服务器 {}", userId, req.updatedAt(), serverUpdated);
                 throw new BizException(ErrorCode.CONFLICT, "设置已在别处更新，请使用服务器副本", toVO(existing));
             }
         }
@@ -107,6 +111,9 @@ public class MpPrefsService {
         } else {
             prefsMapper.updateById(p);
         }
+        log.info("保存推荐设置成功 user={}：人数={} 菜数={}(手改={}) 菜系={} 口味={} 忌口={}，onboardingDone=true",
+                userId, p.getPeopleCount(), p.getDishCount(), Boolean.TRUE.equals(p.getDishCountCustom()),
+                req.cuisineCodes(), req.tasteCodes(), req.avoidCodes());
         return toVO(p);
     }
 

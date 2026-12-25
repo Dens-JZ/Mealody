@@ -26,6 +26,7 @@ public class ContentVersionService {
 
     public void bumpAndEvict() {
         contentMetaMapper.bumpVersion();
+        log.info("内容版本 content_version +1，清理内容缓存（bootstrap / dict / content_version）");
         // 缓存删除失败不影响业务写入；缓存没有更新时读接口会回源 MySQL（09 §八）
         try {
             redis.delete(CACHE_KEYS);

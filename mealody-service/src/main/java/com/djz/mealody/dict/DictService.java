@@ -11,6 +11,7 @@ import com.djz.mealody.dict.dto.DictUpdateReq;
 import com.djz.mealody.dict.entity.DictItem;
 import com.djz.mealody.dict.mapper.DictItemMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /** 字典管理（10 §4.4 / 09 §七）：四类字典 CRUD、启停、排序；写入后内容版本 +1 并清缓存 */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DictService {
@@ -73,6 +75,7 @@ public class DictService {
             throw new BizException(ErrorCode.CONFLICT, "同类型下编码已存在");
         }
         contentVersionService.bumpAndEvict();
+        log.info("字典新增：type={} code={} name={} sort={} enabled={}", item.getType(), item.getCode(), item.getName(), item.getSort(), item.getEnabled());
         return item;
     }
 
@@ -96,6 +99,8 @@ public class DictService {
         }
         dictItemMapper.updateById(item);
         contentVersionService.bumpAndEvict();
+        log.info("字典修改：id={} type={} code={} name={} sort={} enabled={}",
+                item.getId(), item.getType(), item.getCode(), item.getName(), item.getSort(), item.getEnabled());
         return item;
     }
 

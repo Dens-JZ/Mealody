@@ -8,6 +8,7 @@ import com.djz.mealody.mp.mapper.MpUserMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,6 +24,7 @@ import java.util.UUID;
  * code → 微信 jscode2session 换 openid → 无用户则注册 → 签发不透明 token 存 Redis 30 天。
  * Redis 键约定（03 §6.4）：mealody:mp:token:{token} → userId。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MpAuthService {
@@ -50,6 +52,7 @@ public class MpAuthService {
         if (mockEnabled && mockOpenid != null && !mockOpenid.isBlank()) {
             // 仅本机开发：跳过微信换 openid，直接用传入的测试 openid
             openid = mockOpenid.trim();
+            log.info("小程序登录（开发期模拟登录开关开启）：使用 mockOpenid={}", mask(openid));
         } else {
             if (code == null || code.isBlank()) {
                 throw new BizException(ErrorCode.PARAM_INVALID, "缺少登录凭证 code");
@@ -64,6 +67,7 @@ public class MpAuthService {
             try {
                 mpUserMapper.insert(created);
                 user = created;
+                log.info("小程序新用户注册（首次登录自动创建）：userId={}, openid={}", user.getId(), mask(openid));
             } catch (DuplicateKeyException e) {
                 // 并发下唯一键兜底：别人刚插入了同一 openid
                 user = findByOpenid(openid);
@@ -75,13 +79,23 @@ public class MpAuthService {
 
         String token = UUID.randomUUID().toString().replace("-", "");
         redis.opsForValue().set(tokenKey(token), String.valueOf(user.getId()), TOKEN_TTL);
+        log.info("小程序登录成功：userId={}, token={}..., Redis TTL=30天", user.getId(), token.substring(0, 8));
         return Map.of("token", token, "expiresIn", TOKEN_TTL.toSeconds());
     }
 
     public void logout(String token) {
         if (token != null && !token.isBlank()) {
             redis.delete(tokenKey(token));
+            log.info("小程序退出登录：已删除 Redis token，token={}...", token.substring(0, Math.min(8, token.length())));
         }
+    }
+
+    /** 日志脱敏：openid / token 只保留前 6~8 位 */
+    private static String mask(String s) {
+        if (s == null || s.length() <= 6) {
+            return "***";
+        }
+        return s.substring(0, 6) + "***";
     }
 
     public static String tokenKey(String token) {

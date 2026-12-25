@@ -16,6 +16,7 @@ import com.djz.mealody.recipe.mapper.RecipeMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.regex.Pattern;
  * 后台帖子管理（10 §4.5、09 §七）：
  * 简单 Markdown 正文，禁止外链（D29）；关联菜谱 P0；保存为已发布时递增内容版本。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PostService {
@@ -67,6 +69,7 @@ public class PostService {
         if (ST_PUBLISHED.equals(p.getStatus())) {
             contentVersionService.bumpAndEvict();
         }
+        log.info("新建帖子 id={} title={} status={} 关联菜谱={}", p.getId(), p.getTitle(), p.getStatus(), req.relatedRecipeIds());
         return get(p.getId());
     }
 
@@ -83,6 +86,7 @@ public class PostService {
         if (wasPublished || nowPublished) {
             contentVersionService.bumpAndEvict();
         }
+        log.info("保存帖子 id={} title={} status={}（原已发布={}）", p.getId(), p.getTitle(), p.getStatus(), wasPublished);
         return get(id);
     }
 

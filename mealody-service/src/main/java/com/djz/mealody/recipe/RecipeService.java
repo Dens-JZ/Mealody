@@ -18,6 +18,7 @@ import com.djz.mealody.recipe.mapper.RecipeMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ import java.util.Set;
  * 列表 / 详情 / 新建 / 保存 / 上架 / 下架 / 批量下架 / 软删。
  * 对已上架内容或在架状态发生变化的写入，触发 content_version +1 与缓存失效。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RecipeService {
@@ -77,6 +79,7 @@ public class RecipeService {
         }
         r.setVersion(0);
         recipeMapper.insert(r);
+        log.info("新建菜谱 id={} name={}（草稿）", r.getId(), r.getName());
         return get(r.getId());
     }
 
@@ -89,6 +92,7 @@ public class RecipeService {
         if (ST_PUBLISHED.equals(r.getStatus())) {
             contentVersionService.bumpAndEvict();
         }
+        log.info("保存菜谱 id={} name={}（当前状态 {}）", id, r.getName(), r.getStatus());
         return get(id);
     }
 
@@ -115,6 +119,7 @@ public class RecipeService {
         r.setStatus(ST_PUBLISHED);
         recipeMapper.updateById(r);
         contentVersionService.bumpAndEvict();
+        log.info("菜谱上架 id={} name={}", r.getId(), r.getName());
         return get(id);
     }
 
@@ -126,6 +131,7 @@ public class RecipeService {
         r.setStatus(ST_UNPUBLISHED);
         recipeMapper.updateById(r);
         contentVersionService.bumpAndEvict();
+        log.info("菜谱下架 id={} name={}", r.getId(), r.getName());
         return get(id);
     }
 
@@ -141,6 +147,7 @@ public class RecipeService {
                 .set(Recipe::getStatus, ST_UNPUBLISHED));
         if (n > 0) {
             contentVersionService.bumpAndEvict();
+            log.info("菜谱批量下架 {} 条：ids={}", n, ids);
         }
         return n;
     }
@@ -154,6 +161,7 @@ public class RecipeService {
         if (wasPublished) {
             contentVersionService.bumpAndEvict();
         }
+        log.info("菜谱软删 id={} name={}（软删前已上架={}）", r.getId(), r.getName(), wasPublished);
     }
 
     // ---------- 内部工具 ----------

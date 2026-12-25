@@ -11,6 +11,7 @@ import com.djz.mealody.notice.dto.NoticeVO;
 import com.djz.mealody.notice.entity.Notice;
 import com.djz.mealody.notice.mapper.NoticeMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 /** 后台公告管理（10 §4.6、09 §七）：置顶、启停、生效期、展示日期；写入后递增内容版本 */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NoticeService {
@@ -50,6 +52,7 @@ public class NoticeService {
         if (n.getEnabled() == null) n.setEnabled(true);
         noticeMapper.insert(n);
         contentVersionService.bumpAndEvict();
+        log.info("新建公告 id={} title={} pinned={} enabled={}", n.getId(), n.getTitle(), n.getPinned(), n.getEnabled());
         return get(n.getId());
     }
 
@@ -59,6 +62,7 @@ public class NoticeService {
         applyReq(n, req);
         noticeMapper.updateById(n);
         contentVersionService.bumpAndEvict();
+        log.info("保存公告 id={} title={} pinned={} enabled={}", n.getId(), n.getTitle(), n.getPinned(), n.getEnabled());
         return get(id);
     }
 

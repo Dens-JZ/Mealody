@@ -13,6 +13,7 @@ import com.djz.mealody.recipe.dto.RecipeVO;
 import com.djz.mealody.recipe.entity.Recipe;
 import com.djz.mealody.recipe.mapper.RecipeMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -37,6 +38,7 @@ import java.util.regex.Pattern;
  * PUT /api/mp/tables → 按桌保存，冲突规则同 prefs：过期/缺失 updatedAt → 409 带服务器副本；
  * DELETE /api/mp/tables/{id} → 只能删自己的、今天的桌。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MpTableService {
@@ -154,6 +156,8 @@ public class MpTableService {
             // 冲突规则（09 §6.2）：请求 updatedAt 早于服务器当前值（或缺失）→ 409 带服务器副本
             LocalDateTime reqUpdated = toUtc(req.updatedAt());
             if (reqUpdated == null || (row.getUpdatedAt() != null && reqUpdated.isBefore(row.getUpdatedAt()))) {
+                log.warn("保存桌冲突 user={} id={}：请求 updatedAt={} 早于(或缺失于)服务器 {}",
+                        userId, req.id(), req.updatedAt(), row.getUpdatedAt());
                 throw new BizException(ErrorCode.CONFLICT, "这一桌已在别处更新，请使用服务器副本", toVO(row));
             }
             row.setTableDate(tableDate);
@@ -162,6 +166,8 @@ public class MpTableService {
             row.setSortIndex(req.sortIndex() == null ? 0 : req.sortIndex());
             List<Long> oldIds = assembler.parseIds(row.getRecipeIds());
             Object reqShopping = req.shopping() == null ? null : normalizeShopping(req.shopping());
+            log.info("保存桌 user={} id={} status={} name={} recipeIds {} → {}（菜谱变化={}）",
+                    userId, row.getId(), status, name, oldIds, recipeIds, !oldIds.equals(recipeIds));
             row.setRecipeIds(assembler.toJson(recipeIds));
             row.setAvoidWarning(Boolean.TRUE.equals(req.avoidWarning()));
             // 清单规则（11 第7课）：
@@ -195,6 +201,7 @@ public class MpTableService {
         }
         row.setUpdatedAt(now);
         tableMapper.insert(row);
+        log.info("新建桌 user={} id={} status={} name={} recipeIds={}", userId, row.getId(), status, name, recipeIds);
         return toVO(row);
     }
 
@@ -211,6 +218,7 @@ public class MpTableService {
             throw new BizException(ErrorCode.PARAM_INVALID, "只能取消今天的桌");
         }
         tableMapper.deleteById(id);
+        log.info("删除桌 user={} id={}（name={} status={}）", userId, id, row.getName(), row.getStatus());
     }
 
     // ---------- 内部 ----------
