@@ -53,8 +53,12 @@ const allPosts = ref<PostListItem[]>([])
 const pickPostId = ref<string>('')
 const carouselMsg = ref('')
 const carouselSaving = ref(false)
+const carouselLoading = ref(false)
+const carouselError = ref('')
 
 async function loadCarousel() {
+  carouselLoading.value = true
+  carouselError.value = ''
   try {
     const list: CarouselSlotVO[] = await carouselApi.list()
     slots.value = list.map(s => ({
@@ -67,8 +71,15 @@ async function loadCarousel() {
       postStatus: s.postStatus
     }))
   } catch (e) {
-    window.alert(e instanceof Error ? e.message : '轮播加载失败')
+    carouselError.value = e instanceof Error ? e.message : '轮播加载失败'
+  } finally {
+    carouselLoading.value = false
   }
+}
+
+function reloadCarousel() {
+  loadCarousel()
+  loadAllPosts()
 }
 
 async function loadAllPosts() {
@@ -131,8 +142,7 @@ async function saveCarousel() {
 
 onMounted(() => {
   load()
-  loadCarousel()
-  loadAllPosts()
+  reloadCarousel()
 })
 </script>
 
@@ -156,6 +166,12 @@ onMounted(() => {
         </div>
       </div>
       <p v-if="carouselMsg" class="notice">{{ carouselMsg }}</p>
+      <p v-if="carouselLoading" class="state">加载中…</p>
+      <div v-else-if="carouselError" class="state error">
+        <p>{{ carouselError }}</p>
+        <button class="btn-ghost btn-sm" @click="reloadCarousel">重试</button>
+      </div>
+      <template v-else>
       <p v-if="slots.length === 0" class="state">还没有轮播位，先添加一个帖子。</p>
       <table v-else class="tbl">
         <thead>
@@ -187,6 +203,7 @@ onMounted(() => {
           </tr>
         </tbody>
       </table>
+      </template>
     </section>
 
     <!-- 帖子列表 -->

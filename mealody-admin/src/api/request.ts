@@ -15,14 +15,20 @@ export interface ApiResult<T> {
  * - HTTP 401：清登录态并回登录页（登录接口除外：提示"账号或密码错误"）
  */
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const resp = await fetch(path, {
-    credentials: 'include',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {})
-    }
-  })
+  let resp: Response
+  try {
+    resp = await fetch(path, {
+      credentials: 'include',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers ?? {})
+      }
+    })
+  } catch {
+    // 断网 / 后端没启动：把浏览器英文报错换成可读文案，页面统一展示
+    throw new Error('网络异常，请检查网络后重试')
+  }
 
   const body = (await resp.json().catch(() => null)) as ApiResult<T> | null
 

@@ -45,6 +45,8 @@ const status = ref('draft')
 const loading = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
+// 初载失败（拉字典 / 菜谱失败）：整页显示失败态 + 重试，不渲染空表单冒充数据
+const loadError = ref('')
 const notice = ref('')
 
 async function loadDicts() {
@@ -82,19 +84,23 @@ async function loadRecipe(id: number) {
   status.value = r.status
 }
 
-onMounted(async () => {
+async function loadData() {
   loading.value = true
+  loadError.value = ''
+  errorMsg.value = ''
   try {
     await loadDicts()
     if (recipeId.value !== null) {
       await loadRecipe(recipeId.value)
     }
   } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : '加载失败'
+    loadError.value = e instanceof Error ? e.message : '加载失败'
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadData)
 
 // ---------- 食材行 ----------
 function addIngredient() {
@@ -233,10 +239,15 @@ async function onSaveAndPublish() {
     </div>
 
     <p v-if="loading" class="state">加载中…</p>
-    <p v-else-if="errorMsg" class="error-bar">{{ errorMsg }}</p>
-    <p v-if="notice" class="notice-bar">{{ notice }}</p>
+    <div v-else-if="loadError" class="state error">
+      <p>{{ loadError }}</p>
+      <button class="btn-ghost btn-sm" @click="loadData">重试</button>
+    </div>
 
-    <template v-if="!loading">
+    <template v-else>
+      <p v-if="errorMsg" class="error-bar">{{ errorMsg }}</p>
+      <p v-if="notice" class="notice-bar">{{ notice }}</p>
+
       <div class="tabs">
         <button
           v-for="(t, i) in TABS"
@@ -470,6 +481,10 @@ async function onSaveAndPublish() {
   color: var(--ink-2);
   text-align: center;
   padding: 40px 0;
+}
+
+.state.error {
+  color: #b3402e;
 }
 
 .tabs {

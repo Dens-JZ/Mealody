@@ -54,7 +54,6 @@ async function onLogin() {
         <button class="btn-primary" :disabled="loading" @click="onLogin">
           {{ loading ? '登录中…' : '登 录' }}
         </button>
-        <p class="login-note">M1.4 骨架：后端登录接口在 M2.1 接入</p>
       </div>
     </section>
   </div>

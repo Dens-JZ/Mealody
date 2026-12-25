@@ -29,6 +29,8 @@ const recipes = ref<RecipeListItem[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
+// 初载失败（拉帖子失败）：整页失败态 + 重试，不渲染空表单冒充数据
+const loadError = ref('')
 const notice = ref('')
 
 async function loadRecipes() {
@@ -53,17 +55,21 @@ async function loadPost(id: number) {
   form.status = p.status
 }
 
-onMounted(async () => {
+async function loadData() {
   loading.value = true
+  loadError.value = ''
+  errorMsg.value = ''
   try {
     await loadRecipes()
     if (postId.value !== null) await loadPost(postId.value)
   } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : '加载失败'
+    loadError.value = e instanceof Error ? e.message : '加载失败'
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadData)
 
 function toggleRecipe(id: number) {
   const i = form.relatedRecipeIds.indexOf(id)
@@ -156,10 +162,16 @@ async function onSave() {
     </div>
 
     <p v-if="loading" class="state">加载中…</p>
-    <p v-if="errorMsg" class="error-bar">{{ errorMsg }}</p>
-    <p v-if="notice" class="notice-bar">{{ notice }}</p>
+    <div v-else-if="loadError" class="state error">
+      <p>{{ loadError }}</p>
+      <button class="btn-ghost btn-sm" @click="loadData">重试</button>
+    </div>
 
-    <div v-if="!loading" class="layout">
+    <template v-else>
+      <p v-if="errorMsg" class="error-bar">{{ errorMsg }}</p>
+      <p v-if="notice" class="notice-bar">{{ notice }}</p>
+
+      <div class="layout">
       <div class="card">
         <div class="grid2">
           <label class="field">
@@ -251,7 +263,8 @@ async function onSave() {
           <div v-for="id in form.relatedRecipeIds" :key="id" class="pv-recipe">{{ recipeName(id) }}</div>
         </div>
       </div>
-    </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -308,6 +321,10 @@ async function onSave() {
   color: var(--ink-2);
   text-align: center;
   padding: 40px 0;
+}
+
+.state.error {
+  color: #b3402e;
 }
 
 .layout {

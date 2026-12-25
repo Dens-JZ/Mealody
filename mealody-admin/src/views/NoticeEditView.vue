@@ -20,6 +20,8 @@ const form = reactive({
 const loading = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
+// 初载失败（拉公告失败）：整页失败态 + 重试，不渲染空表单冒充数据
+const loadError = ref('')
 const notice = ref('')
 
 // datetime-local（本地时间）↔ ISO（UTC）
@@ -48,17 +50,21 @@ async function loadNotice(id: number) {
   form.publishedAt = isoToLocalInput(n.publishedAt)
 }
 
-onMounted(async () => {
+async function loadData() {
   if (noticeId.value === null) return
   loading.value = true
+  loadError.value = ''
+  errorMsg.value = ''
   try {
     await loadNotice(noticeId.value)
   } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : '加载失败'
+    loadError.value = e instanceof Error ? e.message : '加载失败'
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadData)
 
 async function onSave() {
   errorMsg.value = ''
@@ -105,6 +111,12 @@ async function onSave() {
     </div>
 
     <p v-if="loading" class="state">加载中…</p>
+    <div v-else-if="loadError" class="state error">
+      <p>{{ loadError }}</p>
+      <button class="btn-ghost btn-sm" @click="loadData">重试</button>
+    </div>
+
+    <template v-else>
     <p v-if="errorMsg" class="error-bar">{{ errorMsg }}</p>
     <p v-if="notice" class="notice-bar">{{ notice }}</p>
 
@@ -169,6 +181,7 @@ async function onSave() {
         </p>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -209,6 +222,10 @@ async function onSave() {
   color: var(--ink-2);
   text-align: center;
   padding: 40px 0;
+}
+
+.state.error {
+  color: #b3402e;
 }
 
 .layout {
